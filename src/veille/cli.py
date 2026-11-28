@@ -1,0 +1,84 @@
+"""Command-line entry point: `veille --help`."""
+
+from datetime import date, timedelta
+
+import typer
+
+from veille.config import get_settings
+from veille.connectors import REGISTRY, get_connector
+from veille.db import get_engine
+from veille.logging import configure_logging
+from veille.pipeline.ingest import reparse_source, run_connector
+from veille.storage import RawStore
+from veille.worker import queue
+
+app = typer.Typer(no_args_is_help=True, help="Public procurement monitoring")
+
+
+@app.callback()
+def _setup() -> None:
+    s = get_settings()
+    configure_logging(s.log_level, s.log_json)
+
+
+@app.command()
+def connectors() -> None:
+    """List registered connectors."""
+    for name in sorted(REGISTRY):
+        typer.echo(name)
+
+
+@app.command()
+def run(
+    connector: str,
+    backfill_days: int = typer.Option(0, help="Re-fetch the last N days (cursor not moved)"),
+) -> None:
+    """Run one connector synchronously."""
+    s = get_settings()
+    backfill_from = date.today() - timedelta(days=backfill_days) if backfill_days else None
+    result = run_connector(
+        get_connector(connector),
+        get_engine(),
+        RawStore(s.raw_storage_dir),
+        backfill_from=backfill_from,
+    )
+    typer.echo(
+        f"run {result.run_id}: {result.status} fetched={result.items_fetched} "
+        f"new={result.items_new} failed={result.items_failed} notices={result.notices_upserted}"
+    )
+    raise typer.Exit(1 if result.status == "failed" else 0)
+
+
+@app.command()
+def reparse(connector: str, only_errors: bool = False) -> None:
+    """Re-parse stored raw documents of a connector's source."""
+    s = get_settings()
+    stats = reparse_source(
+        get_connector(connector),
+        get_engine(),
+        RawStore(s.raw_storage_dir),
+        only_errors=only_errors,
+    )
+    typer.echo(stats)
+
+
+@app.command()
+def enqueue(connector: str, backfill_days: int = 0) -> None:
+    """Queue a connector run for the worker."""
+    payload: dict = {"connector": connector}
+    if backfill_days:
+        payload["backfill_days"] = backfill_days
+    job_id = queue.enqueue(get_engine(), "run_connector", payload)
+    typer.echo(f"job {job_id}" if job_id else "already queued")
+
+
+@app.command()
+def worker() -> None:
+    """Start the scheduler + job worker (long-running)."""
+    from veille.worker.runner import serve
+
+    serve(get_engine(), get_settings())
+
+
+if __name__ == "__main__":
+    app()

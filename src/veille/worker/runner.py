@@ -1,0 +1,99 @@
+"""Worker process: APScheduler (Europe/Paris) enqueues jobs, a loop executes them.
+
+Each job runs in isolation: an exception in one connector is recorded on the job and the
+connector run, and the loop moves on.
+"""
+
+import os
+import socket
+import time
+from collections.abc import Callable
+from datetime import date, timedelta
+from typing import Any
+
+from apscheduler.schedulers.background import BackgroundScheduler
+from apscheduler.triggers.cron import CronTrigger
+from sqlalchemy import Engine
+
+from veille.config import Settings
+from veille.connectors import get_connector
+from veille.logging import get_logger
+from veille.pipeline.ingest import run_connector
+from veille.storage import RawStore
+from veille.worker import queue
+
+log = get_logger(__name__)
+
+# Default schedules (Europe/Paris). BOAMP publishes twice a day, TED once (OJ S, ~09:00 CET).
+CONNECTOR_SCHEDULES: dict[str, str] = {
+    "dummy": "0 */6 * * *",
+}
+
+
+def handle_run_connector(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    connector = get_connector(payload["connector"])
+    backfill_from = None
+    if days := payload.get("backfill_days"):
+        backfill_from = date.today() - timedelta(days=int(days))
+    result = run_connector(
+        connector, engine, RawStore(settings.raw_storage_dir), backfill_from=backfill_from
+    )
+    if result.status == "failed":
+        raise RuntimeError(f"connector {connector.name} failed (run {result.run_id})")
+
+
+HANDLERS: dict[str, Callable[[Engine, Settings, dict[str, Any]], None]] = {
+    "run_connector": handle_run_connector,
+}
+
+
+def run_one(engine: Engine, settings: Settings, worker_id: str) -> bool:
+    """Claim and execute a single job. Returns False if the queue was empty."""
+    job = queue.claim(engine, worker_id)
+    if job is None:
+        return False
+    bound = log.bind(job_id=job.id, kind=job.kind)
+    try:
+        HANDLERS[job.kind](engine, settings, job.payload)
+    except Exception as exc:
+        bound.error("job.failed", error=str(exc), attempts=job.attempts)
+        queue.fail(engine, job.id, f"{type(exc).__name__}: {exc}")
+    else:
+        queue.complete(engine, job.id)
+        bound.info("job.done")
+    return True
+
+
+def build_scheduler(engine: Engine, settings: Settings) -> BackgroundScheduler:
+    scheduler = BackgroundScheduler(timezone=settings.timezone)
+    for name in settings.enabled_connector_list:
+        cron = CONNECTOR_SCHEDULES.get(name)
+        if cron is None:
+            log.warning("scheduler.no_schedule", connector=name)
+            continue
+        scheduler.add_job(
+            queue.enqueue,
+            CronTrigger.from_crontab(cron, timezone=settings.timezone),
+            args=[engine, "run_connector", {"connector": name}],
+            id=f"connector:{name}",
+            replace_existing=True,
+            misfire_grace_time=3600,
+            coalesce=True,
+        )
+    scheduler.add_job(
+        queue.requeue_stale, "interval", minutes=15, args=[engine], id="requeue_stale"
+    )
+    return scheduler
+
+
+def serve(engine: Engine, settings: Settings, poll_seconds: float = 5.0) -> None:
+    worker_id = f"{socket.gethostname()}:{os.getpid()}"
+    scheduler = build_scheduler(engine, settings)
+    scheduler.start()
+    log.info("worker.start", worker_id=worker_id, connectors=settings.enabled_connector_list)
+    try:
+        while True:
+            if not run_one(engine, settings, worker_id):
+                time.sleep(poll_seconds)
+    finally:
+        scheduler.shutdown(wait=False)

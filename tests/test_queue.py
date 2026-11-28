@@ -1,0 +1,38 @@
+from sqlalchemy.orm import Session
+
+from veille.config import Settings
+from veille.models import Job
+from veille.worker import queue
+from veille.worker.runner import run_one
+
+
+def test_enqueue_dedupes_and_claim_is_exclusive(db):
+    a = queue.enqueue(db, "run_connector", {"connector": "dummy"})
+    assert a is not None
+    assert queue.enqueue(db, "run_connector", {"connector": "dummy"}) is None
+    job = queue.claim(db, "w1")
+    assert job.id == a and job.status == "running" and job.attempts == 1
+    assert queue.claim(db, "w2") is None
+
+
+def test_failed_job_is_retried_then_marked_failed(db):
+    job_id = queue.enqueue(db, "run_connector", {"connector": "nope"}, max_attempts=2)
+    settings = Settings()
+    assert run_one(db, settings, "w")  # unknown connector -> KeyError -> retry scheduled
+    with Session(db) as s:
+        job = s.get(Job, job_id)
+        assert job.status == "pending" and "unknown connector" in job.last_error
+        job.run_at = job.created_at  # make it due now
+        s.commit()
+    assert run_one(db, settings, "w")
+    with Session(db) as s:
+        assert s.get(Job, job_id).status == "failed"
+
+
+def test_worker_runs_dummy_connector_job(db, tmp_path):
+    queue.enqueue(db, "run_connector", {"connector": "dummy"})
+    settings = Settings(raw_storage_dir=tmp_path)
+    assert run_one(db, settings, "w")
+    assert not run_one(db, settings, "w")
+    with Session(db) as s:
+        assert s.query(Job).one().status == "done"

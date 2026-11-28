@@ -1,0 +1,39 @@
+"""Application settings, loaded from environment variables / .env."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_prefix="VEILLE_", extra="ignore")
+
+    env: str = "dev"
+    database_url: str = "postgresql+psycopg://veille:veille@localhost:5432/veille"
+    raw_storage_dir: Path = Path("./data/raw")
+    timezone: str = "Europe/Paris"
+    log_level: str = "INFO"
+    log_json: bool = True
+
+    # Outbound HTTP etiquette
+    http_user_agent: str = "veille-marches/0.1 (public procurement monitoring)"
+    http_timeout_s: float = 60.0
+    http_max_retries: int = 5
+
+    # Enabled connectors for the scheduler (comma-separated)
+    enabled_connectors: str = "dummy"
+
+    # LLM (phase 2)
+    llm_provider: str = "anthropic"
+    llm_model: str = "claude-sonnet-5-5"
+    llm_daily_budget_eur: float = 5.0
+
+    @property
+    def enabled_connector_list(self) -> list[str]:
+        return [c.strip() for c in self.enabled_connectors.split(",") if c.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
