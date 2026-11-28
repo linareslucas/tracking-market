@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+Daily monitoring tool for French (then EU) **public service contracts** for a 2–3 person team.
+Full brief: `docs/SPEC.md` (French, authoritative). Source analysis: `docs/ANALYSIS.md`.
+Target schema: `docs/SCHEMA.md`.
+
+## Priorities (from the spec)
+1. Data quality and coverage first (sources, normalization, dedup), UI second.
+2. The tool measures its own coverage (connector health, source overlap, scope-filter audit).
+3. Unit of work for users = **procedure** (or lot), not notice.
+
+## Working rules
+- Work **phase by phase** (spec §9); stop at each phase's acceptance criteria and report briefly.
+- **Never assume an API format**: query the real source, save samples in `tests/fixtures/`,
+  write the parser from the samples. Tests for every parser and for dedup.
+- One commit per logical step. Ask the user when a structural decision is ambiguous.
+- Code, comments, commit messages: **English**. UI and e-mails: **French**.
+- Responsible scraping: robots.txt, ToS, identifiable UA, per-domain rate limit, no login/captcha
+  bypass. `ted.europa.eu` notice pages sit behind an AWS WAF challenge: do not use them; use the
+  daily OJ S packages and the Search API instead.
+
+## Scope rule ("services")
+In scope if main nature is services, OR any lot is services, OR main CPV division is 50–98.
+Out-of-scope notices are **kept** with `in_scope=false` + `excluded_reason` (`pipeline/scope.py`).
+
+## Architecture
+- `src/veille/connectors/` — one class per source/vendor, `fetch_since(cursor)` + `parse(raw)`.
+  Connectors never touch the DB. Register new ones in `connectors/__init__.py`.
+- `src/veille/pipeline/ingest.py` — raw store → `raw_documents` (unique source+id+hash) → parse
+  → `notices` upsert (unique source+notice_id+version) → cursor checkpoint → `connector_runs`.
+  Parse errors are recorded per document and never stop a run. `reparse_source` replays raw data.
+- `src/veille/storage/raw.py` — content-addressed gzip files `<source>/<h[:2]>/<hash>.gz`.
+- `src/veille/worker/` — Postgres job queue (`SKIP LOCKED`) + APScheduler (Europe/Paris).
+- `src/veille/api/` — FastAPI. `src/veille/cli.py` — `veille run|reparse|enqueue|worker`.
+- Times stored UTC (`timestamptz`), displayed Europe/Paris.
+
+## Key source facts (verified 2026-11-28)
+- BOAMP ODS API: offset pagination breaks past ~10k → query per publication day.
+  `famille=JOUE` notices are eForms JSON; FNS/MAPA/DSP use BOAMP's own schema (two parsers).
+- BOAMP `contractfolderid` == TED `procedure-identifier` → exact BOAMP↔TED dedup key.
+- TED Search API v3 is anonymous; 1,830 fields; ITERATION mode for >15k results.
+
+## Commands
+```bash
+uv sync                                   # install
+docker compose up -d db                   # local Postgres (pgvector)
+uv run alembic upgrade head               # migrate
+uv run pytest                             # tests (needs Postgres; VEILLE_TEST_DATABASE_URL)
+uv run ruff check src tests migrations && uv run ruff format src tests migrations
+docker compose up -d --build              # full stack: db, migrate, api, worker
+```
+New migration: `uv run alembic revision --autogenerate -m "..."`, then review it by hand.

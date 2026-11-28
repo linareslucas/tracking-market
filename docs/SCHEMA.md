@@ -22,7 +22,7 @@ Légende : **[P0]** créé en phase 0, **[P1]**, **[P2]**… créé dans la phas
 | fetched_at | timestamptz | |
 | content_hash | char(64) | sha256 du contenu non compressé |
 | content_type | text | `application/json`, `application/xml`, `text/html` |
-| storage_path | text | `raw/<source>/<AAAA>/<MM>/<JJ>/<hash>.gz` (adressage par contenu) |
+| storage_path | text | `<source>/<hash[0:2]>/<hash>.gz` (adressage par contenu : écriture idempotente, synchronisation S3 simple) |
 | size_bytes | int | |
 | parse_status | text | `pending` / `ok` / `error` / `skipped` |
 | parse_error | text | |
