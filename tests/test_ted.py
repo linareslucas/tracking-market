@@ -154,3 +154,20 @@ def test_end_to_end_pipeline(db, store):
     c = make_connector({231: make_package([FRENCH, FOREIGN])}, [], {"20261125": "231/2026"})
     result = run_connector(c, db, store)
     assert (result.status, result.items_new, result.notices_upserted) == ("success", 1, 1)
+
+
+def test_business_registration_notice_is_skipped_not_an_error():
+    from veille.connectors.base import RawPayload
+
+    content = (TED / "brin_00682013_2026.xml").read_bytes()
+    raw = RawPayload(
+        source="ted",
+        source_id="682013-2026",
+        content=content,
+        content_type="application/xml",
+        url=None,
+        fetched_at=datetime.now(UTC),
+        meta={},
+    )
+    assert TedConnector().parse(raw) == []
+    assert eforms.is_non_procurement(eforms.xml_to_tree(content))

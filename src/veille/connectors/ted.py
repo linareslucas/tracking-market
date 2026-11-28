@@ -124,7 +124,10 @@ class TedConnector(Connector):
                     if _COUNTRY_MARK not in content:
                         continue
                     try:
-                        ef = eforms.parse_tree(eforms.xml_to_tree(content))
+                        tree = eforms.xml_to_tree(content)
+                        if eforms.is_non_procurement(tree):
+                            continue
+                        ef = eforms.parse_tree(tree)
                     except Exception:
                         # Keep it: the pipeline will record the parse error for this document.
                         log.warning("ted.prefilter_parse_failed", publication=pub)
@@ -177,6 +180,8 @@ class TedConnector(Connector):
     # --- parse -----------------------------------------------------------------------------
 
     def parse(self, raw: RawPayload) -> list[NormalizedNotice]:
+        if eforms.is_non_procurement(eforms.xml_to_tree(raw.content)):
+            return []  # recorded as 'skipped'
         return [parse_ted_xml(raw.content, raw.source_id, raw.url)]
 
     def close(self) -> None:

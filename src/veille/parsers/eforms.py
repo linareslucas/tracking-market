@@ -40,6 +40,15 @@ class EformsError(ValueError):
     pass
 
 
+# eForms notices that are not about public procurement (e.g. BRIN: European company/EEIG
+# registrations, published in OJ S too). They are recognised and skipped, not errors.
+NON_PROCUREMENT_ROOTS = ("BusinessRegistrationInformationNotice",)
+
+
+def is_non_procurement(tree: dict[str, Any]) -> bool:
+    return any(key.rsplit(":", 1)[-1] in NON_PROCUREMENT_ROOTS for key in tree)
+
+
 # --- tree helpers --------------------------------------------------------------------------
 
 
