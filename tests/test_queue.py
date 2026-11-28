@@ -32,7 +32,9 @@ def test_failed_job_is_retried_then_marked_failed(db):
 def test_worker_runs_dummy_connector_job(db, tmp_path):
     queue.enqueue(db, "run_connector", {"connector": "dummy"})
     settings = Settings(raw_storage_dir=tmp_path)
-    assert run_one(db, settings, "w")
+    assert run_one(db, settings, "w")  # connector run, which queues a dedup job
+    assert run_one(db, settings, "w")  # dedup
     assert not run_one(db, settings, "w")
     with Session(db) as s:
-        assert s.query(Job).one().status == "done"
+        jobs = {j.kind: j.status for j in s.query(Job)}
+    assert jobs == {"run_connector": "done", "dedup": "done"}

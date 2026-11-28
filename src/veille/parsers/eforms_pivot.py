@@ -59,6 +59,8 @@ def apply_eforms(notice: NormalizedNotice, ef: EformsNotice) -> None:
             "award_outcome": award_outcome(ef),
             "awards": [award_to_dict(a) for a in ef.awards],
             "changes": ef.changes,
+            "notice_uuid": ef.notice_uuid,
+            "changed_notice_uuid": ef.changed_notice_id,
         }
     )
 

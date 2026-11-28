@@ -12,7 +12,20 @@ TEST_DB_URL = os.environ.get(
     "VEILLE_TEST_DATABASE_URL", "postgresql+psycopg://veille:veille@localhost:5432/veille_test"
 )
 FIXTURES = Path(__file__).parent / "fixtures"
-TABLES = ["notices", "raw_documents", "connector_runs", "connector_state", "jobs"]
+TABLES = [
+    "dedup_candidates",
+    "notice_procedure_links",
+    "procedure_identifiers",
+    "procedure_sources",
+    "lots",
+    "procedures",
+    "organizations",
+    "notices",
+    "raw_documents",
+    "connector_runs",
+    "connector_state",
+    "jobs",
+]
 REFERENCE_TABLES = ["cpv_codes", "nuts_codes", "departments", "regions"]
 
 

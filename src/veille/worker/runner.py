@@ -27,6 +27,8 @@ log = get_logger(__name__)
 # Default schedules (Europe/Paris). BOAMP publishes twice a day, TED once (OJ S, ~09:00 CET).
 CONNECTOR_SCHEDULES: dict[str, str] = {
     "dummy": "0 */6 * * *",
+    "boamp": "15 6,13,19 * * *",  # BOAMP publishes twice a day, 7/7
+    "ted": "30 10,15 * * 1-5",  # OJ S issue available in the morning, Mon-Fri
 }
 
 
@@ -40,10 +42,19 @@ def handle_run_connector(engine: Engine, settings: Settings, payload: dict[str, 
     )
     if result.status == "failed":
         raise RuntimeError(f"connector {connector.name} failed (run {result.run_id})")
+    if result.items_new:
+        queue.enqueue(engine, "dedup", {})
+
+
+def handle_dedup(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.pipeline.dedup import run_dedup
+
+    run_dedup(engine)
 
 
 HANDLERS: dict[str, Callable[[Engine, Settings, dict[str, Any]], None]] = {
     "run_connector": handle_run_connector,
+    "dedup": handle_dedup,
 }
 
 

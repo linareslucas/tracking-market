@@ -72,6 +72,26 @@ def enqueue(connector: str, backfill_days: int = 0) -> None:
     typer.echo(f"job {job_id}" if job_id else "already queued")
 
 
+@app.command()
+def dedup(recompute: bool = False) -> None:
+    """Link unlinked in-scope notices to procedures (exact ids, then fuzzy)."""
+    from veille.pipeline.dedup import recompute_all, run_dedup
+
+    if recompute:
+        typer.echo(f"recomputed {recompute_all(get_engine())} procedures")
+    typer.echo(run_dedup(get_engine()).__dict__)
+
+
+@app.command("dedup-report")
+def dedup_report(out: str = "docs/reports", per_method: int = 25) -> None:
+    """Write a CSV sample of merges and review candidates for manual validation."""
+    from pathlib import Path
+
+    from veille.pipeline.dedup_report import build_report
+
+    typer.echo(build_report(get_engine(), Path(out), per_method=per_method))
+
+
 refs_app = typer.Typer(help="Reference data (CPV, NUTS, départements)")
 app.add_typer(refs_app, name="refs")
 
