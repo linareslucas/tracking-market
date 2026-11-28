@@ -76,6 +76,8 @@ class NormalizedNotice(BaseModel):
     currency: str | None = None
     procedure_type: str | None = None
     contract_nature: list[str] = Field(default_factory=list)
+    # Natures declared as secondary (eForms ProcurementAdditionalType), e.g. supplies + services.
+    contract_nature_additional: list[str] = Field(default_factory=list)
     cpv_main: str | None = None
     cpv_additional: list[str] = Field(default_factory=list)
     nuts_codes: list[str] = Field(default_factory=list)

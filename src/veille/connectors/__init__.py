@@ -1,9 +1,11 @@
 """Connector registry."""
 
 from veille.connectors.base import Connector, NormalizedNotice, RawItem, RawPayload
+from veille.connectors.boamp import BoampConnector
 from veille.connectors.dummy import DummyConnector
 
 REGISTRY: dict[str, type[Connector]] = {
+    BoampConnector.name: BoampConnector,
     DummyConnector.name: DummyConnector,
 }
 

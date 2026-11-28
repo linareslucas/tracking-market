@@ -44,6 +44,8 @@ def notice_row(raw_document_id: int, source: str, n: NormalizedNotice) -> dict[s
     decision = decide_scope(n)
     payload = dict(n.payload)
     payload["_scope_rule"] = decision.rule
+    if n.contract_nature_additional:
+        payload["contract_nature_additional"] = n.contract_nature_additional
     return {
         "raw_document_id": raw_document_id,
         "source": source,

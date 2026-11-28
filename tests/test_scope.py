@@ -40,6 +40,16 @@ def make(**kw) -> NormalizedNotice:
         ({"cpv_main": "98000000"}, True, None, "cpv_services_division"),
         ({"cpv_main": "49000000"}, False, "cpv_out_of_range", "excluded"),
         ({}, True, None, "unknown_kept"),
+        (
+            {
+                "contract_nature": ["supplies"],
+                "contract_nature_additional": ["services"],
+                "cpv_main": "30195200",
+            },
+            True,
+            None,
+            "additional_nature_services",
+        ),
     ],
 )
 def test_decide_scope(kwargs, in_scope, reason, rule):
