@@ -47,14 +47,33 @@ def handle_run_connector(engine: Engine, settings: Settings, payload: dict[str, 
 
 
 def handle_dedup(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.pipeline.awards import build_notice_awards
     from veille.pipeline.dedup import run_dedup
 
     run_dedup(engine)
+    build_notice_awards(engine)
+    queue.enqueue(engine, "sirene", {})
+
+
+def handle_sirene(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.pipeline.sirene import enrich_organizations
+
+    enrich_organizations(engine, limit=int(payload.get("limit", 2000)))
+
+
+def handle_decp(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.pipeline.decp import run_decp
+
+    result = run_decp(engine)
+    if result["status"] != "success":
+        raise RuntimeError(f"DECP import failed: {result['error']}")
 
 
 HANDLERS: dict[str, Callable[[Engine, Settings, dict[str, Any]], None]] = {
     "run_connector": handle_run_connector,
     "dedup": handle_dedup,
+    "sirene": handle_sirene,
+    "decp": handle_decp,
 }
 
 
@@ -91,6 +110,16 @@ def build_scheduler(engine: Engine, settings: Settings) -> BackgroundScheduler:
             misfire_grace_time=3600,
             coalesce=True,
         )
+    # DECP consolidated file is refreshed around 06:00 Paris.
+    scheduler.add_job(
+        queue.enqueue,
+        CronTrigger.from_crontab("45 7 * * *", timezone=settings.timezone),
+        args=[engine, "decp", {}],
+        id="decp",
+        replace_existing=True,
+        misfire_grace_time=3600,
+        coalesce=True,
+    )
     scheduler.add_job(
         queue.requeue_stale, "interval", minutes=15, args=[engine], id="requeue_stale"
     )

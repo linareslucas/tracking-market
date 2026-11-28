@@ -1,5 +1,6 @@
 """SQLAlchemy ORM models. See docs/SCHEMA.md for the full target schema."""
 
+from veille.models.awards import Award, DecpContract
 from veille.models.base import Base
 from veille.models.ingestion import ConnectorRun, ConnectorState, Job, Notice, RawDocument
 from veille.models.procedures import (
@@ -14,10 +15,12 @@ from veille.models.procedures import (
 from veille.models.reference import CpvCode, Department, NutsCode, Region
 
 __all__ = [
+    "Award",
     "Base",
     "ConnectorRun",
     "ConnectorState",
     "CpvCode",
+    "DecpContract",
     "DedupCandidate",
     "Lot",
     "NoticeProcedureLink",

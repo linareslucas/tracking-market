@@ -9,8 +9,6 @@
 3. Every link stores method, score and reason, and can be reverted (`unlink_notice`).
 """
 
-import re
-import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -30,7 +28,7 @@ from veille.models import (
     ProcedureIdentifier,
     ProcedureSource,
 )
-from veille.parsers.common import normalize_siret
+from veille.parsers.common import normalize_org_name, normalize_siret
 
 log = get_logger(__name__)
 
@@ -64,20 +62,6 @@ def referenced_identifiers(n: Notice) -> list[tuple[str, str]]:
 
 
 # --- fuzzy scoring -------------------------------------------------------------------------
-
-_LEGAL_WORDS = re.compile(
-    r"\b(commune|ville|mairie|de|du|des|la|le|les|l|d|et|sa|sas|sarl|cedex|departement|"
-    r"departemental|conseil)\b"
-)
-
-
-def normalize_org_name(name: str | None) -> str:
-    if not name:
-        return ""
-    text_ = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    text_ = re.sub(r"[^a-z0-9]+", " ", text_)
-    text_ = _LEGAL_WORDS.sub(" ", text_)
-    return re.sub(r"\s+", " ", text_).strip()
 
 
 @dataclass

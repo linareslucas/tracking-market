@@ -92,6 +92,34 @@ def dedup_report(out: str = "docs/reports", per_method: int = 25) -> None:
     typer.echo(build_report(get_engine(), Path(out), per_method=per_method))
 
 
+@app.command()
+def decp(path: str = typer.Option("", help="Use a local Parquet instead of downloading")) -> None:
+    """Download and import the consolidated DECP (services), build awards, match procedures."""
+    from pathlib import Path
+
+    from veille.pipeline.decp import run_decp
+
+    result = run_decp(get_engine(), path=Path(path) if path else None)
+    typer.echo(result)
+    raise typer.Exit(0 if result["status"] == "success" else 1)
+
+
+@app.command()
+def sirene(limit: int = 1000) -> None:
+    """Enrich organizations having a SIRET from the SIRENE API."""
+    from veille.pipeline.sirene import enrich_organizations
+
+    typer.echo(enrich_organizations(get_engine(), limit=limit))
+
+
+@app.command()
+def awards() -> None:
+    """(Re)build awards from award notices."""
+    from veille.pipeline.awards import build_notice_awards
+
+    typer.echo(f"{build_notice_awards(get_engine())} award rows")
+
+
 refs_app = typer.Typer(help="Reference data (CPV, NUTS, départements)")
 app.add_typer(refs_app, name="refs")
 

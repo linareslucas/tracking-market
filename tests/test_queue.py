@@ -33,8 +33,8 @@ def test_worker_runs_dummy_connector_job(db, tmp_path):
     queue.enqueue(db, "run_connector", {"connector": "dummy"})
     settings = Settings(raw_storage_dir=tmp_path)
     assert run_one(db, settings, "w")  # connector run, which queues a dedup job
-    assert run_one(db, settings, "w")  # dedup
-    assert not run_one(db, settings, "w")
+    assert run_one(db, settings, "w")  # dedup + awards, which queues SIRENE enrichment
     with Session(db) as s:
         jobs = {j.kind: j.status for j in s.query(Job)}
-    assert jobs == {"run_connector": "done", "dedup": "done"}
+    # The SIRENE job would call the real API: only check that it was queued.
+    assert jobs == {"run_connector": "done", "dedup": "done", "sirene": "pending"}

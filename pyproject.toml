@@ -18,6 +18,7 @@ dependencies = [
     "typer>=0.12",
     "pgvector>=0.3",
     "xmltodict>=1.0.4",
+    "duckdb>=2.0.1",
 ]
 
 [dependency-groups]

@@ -2,6 +2,7 @@
 
 import html
 import re
+import unicodedata
 from datetime import UTC, date, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -180,3 +181,20 @@ def as_list(value: Any) -> list[Any]:
     if value is None:
         return []
     return value if isinstance(value, list) else [value]
+
+
+# --- organization names ---------------------------------------------------------------
+
+_LEGAL_WORDS = re.compile(
+    r"\b(commune|ville|mairie|de|du|des|la|le|les|l|d|et|sa|sas|sarl|cedex|departement|"
+    r"departemental|conseil)\b"
+)
+
+
+def normalize_org_name(name: str | None) -> str:
+    if not name:
+        return ""
+    value_ = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    value_ = re.sub(r"[^a-z0-9]+", " ", value_)
+    value_ = _LEGAL_WORDS.sub(" ", value_)
+    return re.sub(r"\s+", " ", value_).strip()

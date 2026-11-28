@@ -8,6 +8,8 @@ import structlog
 
 def configure_logging(level: str = "INFO", json: bool = True) -> None:
     logging.basicConfig(format="%(message)s", stream=sys.stdout, level=level.upper())
+    # httpx logs every request at INFO: too noisy for long backfills.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     processors: list = [
         structlog.contextvars.merge_contextvars,
         structlog.processors.add_log_level,
