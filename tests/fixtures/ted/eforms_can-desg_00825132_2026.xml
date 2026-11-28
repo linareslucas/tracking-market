@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><ContractAwardNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:ContractAwardNotice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1" xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1" xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
+   <ext:UBLExtensions>
+      <ext:UBLExtension>
+         <ext:ExtensionContent>
+            <efext:EformsExtension>
+               <efac:NoticeResult>
+                  <efac:LotResult>
+                     <cbc:ID schemeName="result">RES-0001</cbc:ID>
+                     <cbc:TenderResultCode listName="winner-selection-status">selec-w</cbc:TenderResultCode>
+                     <efac:AppealRequestsStatistics>
+                        <efbc:StatisticsNumeric>0</efbc:StatisticsNumeric>
+                     </efac:AppealRequestsStatistics>
+                     <efac:LotTender>
+                        <cbc:ID>TEN-0001</cbc:ID>
+                     </efac:LotTender>
+                     <efac:ReceivedSubmissionsStatistics>
+                        <efbc:StatisticsCode listName="received-submission-type">tenders</efbc:StatisticsCode>
+                        <efbc:StatisticsNumeric>3</efbc:StatisticsNumeric>
+                     </efac:ReceivedSubmissionsStatistics>
+                     <efac:SettledContract>
+                        <cbc:ID>CON-0001</cbc:ID>
+                     </efac:SettledContract>
+                     <efac:TenderLot>
+                        <cbc:ID>LOT-0001</cbc:ID>
+                     </efac:TenderLot>
+                  </efac:LotResult>
+                  <efac:LotTender>
+                     <cbc:ID schemeName="tender">TEN-0001</cbc:ID>
+                     <cbc:RankCode>1</cbc:RankCode>
+                     <efbc:TenderRankedIndicator>true</efbc:TenderRankedIndicator>
+                     <efac:TenderingParty>
+                        <cbc:ID>TPA-0001</cbc:ID>
+                     </efac:TenderingParty>
+                     <efac:TenderLot>
+                        <cbc:ID>LOT-0001</cbc:ID>
+                     </efac:TenderLot>
+                     <efac:TenderReference>
+                        <cbc:ID>K ARCHITECTURES</cbc:ID>
+                     </efac:TenderReference>
+                  </efac:LotTender>
+                  <efac:SettledContract>
+                     <cbc:ID>CON-0001</cbc:ID>
+                     <cbc:AwardDate>2026-10-26+01:00</cbc:AwardDate>
+                     <cac:SignatoryParty>
+                        <cac:PartyIdentification>
+                           <cbc:ID>ORG-0001</cbc:ID>
+                        </cac:PartyIdentification>
+                     </cac:SignatoryParty>
+                     <efac:LotTender>
+                        <cbc:ID>TEN-0001</cbc:ID>
+                     </efac:LotTender>
+                  </efac:SettledContract>
+                  <efac:TenderingParty>
+                     <cbc:ID schemeName="tendering-party">TPA-0001</cbc:ID>
+                     <efac:Tenderer>
+                        <cbc:ID>ORG-0004</cbc:ID>
+                        <efbc:GroupLeadIndicator>true</efbc:GroupLeadIndicator>
+                     </efac:Tenderer>
+                     <efac:Tenderer>
+                        <cbc:ID>ORG-0007</cbc:ID>
+                        <efbc:GroupLeadIndicator>false</efbc:GroupLeadIndicator>
+                     </efac:Tenderer>
+                     <efac:Tenderer>
+                        <cbc:ID>ORG-0008</cbc:ID>
+                        <efbc:GroupLeadIndicator>false</efbc:GroupLeadIndicator>
+                     </efac:Tenderer>
+                     <efac:Tenderer>
+                        <cbc:ID>ORG-0009</cbc:ID>
+                        <efbc:GroupLeadIndicator>false</efbc:GroupLeadIndicator>
+                     </efac:Tenderer>
+                  </efac:TenderingParty>
+               </efac:NoticeResult>
+               <efac:NoticeSubType>
+                  <cbc:SubTypeCode listName="notice-subtype">36</cbc:SubTypeCode>
+               </efac:NoticeSubType>
+               <efac:Organizations>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cbc:WebsiteURI>https://www.marches-securises.fr</cbc:WebsiteURI>
+                        <cac:PartyIdentification>
+                           <cbc:ID>ORG-0001</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="FRA">Communauté de Communes Pays de Fontenay Vendée (85)</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>16 rue de l'innovation
+BP 20359</cbc:StreetName>
+                           <cbc:CityName>Fontenay Vendée</cbc:CityName>
+                           <cbc:PostalZone>85206</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">FRG05</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>20007193400018</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+33 228130707</cbc:Telephone>
+                           <cbc:ElectronicMail>marchespublics@fontenayvendee.fr</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cac:PartyIdentification>
+                           <cbc:ID>ORG-0003</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="FRA">Tribunal administratif de Nantes</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>6 allée de l'Ile Gloriette BP24111</cbc:StreetName>
+                           <cbc:CityName>NANTES CEDEX 1</cbc:CityName>
+                           <cbc:PostalZone>44041</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">FRG01</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>17440005100010</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+33 240994600</cbc:Telephone>
+                           <cbc:ElectronicMail>greffe.ta-nantes@juradm.fr</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <efbc:CompanySizeCode listName="economic-operator-size">sme</efbc:CompanySizeCode>
+                        <cac:PartyIdentification>
+                           <cbc:ID>ORG-0004</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="FRA">K ARCHITECTURES</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>9, rue de la Pierre Levée</cbc:StreetName>
+                           <cbc:CityName>PARIS</cbc:CityName>
+                           <cbc:PostalZone>75011</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">FR101</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>44230178400033</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+33 153263645</cbc:Telephone>
+                           <cbc:ElectronicMail>k@k-architectures.com</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <efbc:CompanySizeCode listName="economic-operator-size">sme</efbc:CompanySizeCode>
+                        <cac:PartyIdentification>
+                           <cbc:ID>ORG-0007</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="FRA">OTE INGENIERIE</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>1, rue de la Lisière</cbc:StreetName>
+                           <cbc:AdditionalStreetName>BP40110</cbc:AdditionalStreetName>
+                           <cbc:CityName>ILLKIRCH GRAFFENSTADEN</cbc:CityName>
+                           <cbc:PostalZone>67400</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">FRF11</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>77877008100017</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+33 388675555</cbc:Telephone>
+                           <cbc:ElectronicMail>ote.direction@ote.fr</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <efbc:CompanySizeCode listName="economic-operator-size">sme</efbc:CompanySizeCode>
+                        <cac:PartyIdentification>
+                           <cbc:ID>ORG-0008</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="FRA">FEDERATION FRANCAISE MONTAGNE ESCALADE</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>8-10 Quai de la Marne</cbc:StreetName>
+                           <cbc:CityName>PARIS</cbc:CityName>
+                           <cbc:PostalZone>75019</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">FR101</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>78435419300046</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+33 140187660</cbc:Telephone>
+                           <cbc:ElectronicMail>sae@ffme.fr</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <efbc:CompanySizeCode listName="economic-operator-size">sme</efbc:CompanySizeCode>
+                        <cac:PartyIdentification>
+                           <cbc:ID>ORG-0009</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="FRA">OTELIO SAS</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>1, rue de la Lisière</cbc:StreetName>
+                           <cbc:CityName>ILLKIRCH GRAFFENSTADEN</cbc:CityName>
+                           <cbc:PostalZone>67400</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">FRF11</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>50152204900029</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+33 388675555</cbc:Telephone>
+                           <cbc:ElectronicMail>ote.direction@ote.fr</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+               </efac:Organizations>
+            <efac:Publication><efbc:NoticePublicationID schemeName="ojs-notice-id">00825132-2026</efbc:NoticePublicationID><efbc:GazetteID schemeName="ojs-id">231/2026</efbc:GazetteID><efbc:PublicationDate>2026-11-27+01:00</efbc:PublicationDate></efac:Publication></efext:EformsExtension>
+         </ext:ExtensionContent>
+      </ext:UBLExtension>
+   </ext:UBLExtensions>
+   <cbc:UBLVersionID>2.3</cbc:UBLVersionID>
+   <cbc:CustomizationID>eforms-sdk-1.13</cbc:CustomizationID>
+   <cbc:ID schemeName="notice-id">ec5a3bc2-c157-4264-b93d-84438d1150a1</cbc:ID>
+   <cbc:ContractFolderID>1c0566f9-c891-4c89-9539-d1e0a96a7bce</cbc:ContractFolderID>
+   <cbc:IssueDate>2026-11-25Z</cbc:IssueDate>
+   <cbc:IssueTime>16:40:30Z</cbc:IssueTime>
+   <cbc:VersionID>01</cbc:VersionID>
+   <cbc:RegulatoryDomain>32014L0024</cbc:RegulatoryDomain>
+   <cbc:NoticeTypeCode listName="result">can-desg</cbc:NoticeTypeCode>
+   <cbc:NoticeLanguageCode listName="language">FRA</cbc:NoticeLanguageCode>
+   <cac:ContractingParty>
+      <cbc:BuyerProfileURI>https://www.marches-securises.fr</cbc:BuyerProfileURI>
+      <cac:ContractingPartyType>
+         <cbc:PartyTypeCode listName="buyer-legal-type">body-pl</cbc:PartyTypeCode>
+      </cac:ContractingPartyType>
+      <cac:ContractingActivity>
+         <cbc:ActivityTypeCode listName="authority-activity">gen-pub</cbc:ActivityTypeCode>
+      </cac:ContractingActivity>
+      <cac:Party>
+         <cac:PartyIdentification>
+            <cbc:ID>ORG-0001</cbc:ID>
+         </cac:PartyIdentification>
+      </cac:Party>
+   </cac:ContractingParty>
+   <cac:TenderingProcess>
+      <cbc:ProcedureCode listName="procurement-procedure-type">restricted</cbc:ProcedureCode>
+   </cac:TenderingProcess>
+   <cac:ProcurementProject>
+      <cbc:Name languageID="FRA">Concours restreint de maitrise d’œuvre pour des travaux de réhabilitation et construction d’une nouvelle salle omnisports à Fontenay Le Comte</cbc:Name>
+      <cbc:Description languageID="FRA">La présente consultation porte sur un concours restreint d'architecture pour des travaux de réhabilitation et construction d'une nouvelle salle omnisports à Fontenay Le Comte. A l'issue de la procédure de concours, un marché sans publicité ni mise en concurrence préalable sera conclu, avec le (ou les) lauréat(s), dans les conditions prévues par l'article R. 2122-6 du code de la commande publique. Ce marché de maîtrise d'oeuvre comprendra : - Les éléments de mission de base définis par l'article R.
+2431-1 et suivants du code de la commande publique, déclinés ainsi : - les études d'esquisse (ESQ) : remises dans le cadre du concours - les études d'avant-projet sommaire (APS) - les études d'avant-projet définitif (APD) - les études projet (PRO) - l'assistance à la passation des contrats de travaux (ACT) - les études d'exécution (EXE1) en phase études et VISA en phase travaux - la direction de l'exécution des marchés publics de travaux (DET) - l'assistance aux opérations de réception (AOR) Et la mission complémentaire suivante: - la détermination des couts d'exploitation et maintenance (CEM), - Coordination SSI (CSSI) , - Devis quantitatifs estimatifs (DQE)</cbc:Description>
+      <cbc:ProcurementTypeCode listName="contract-nature">services</cbc:ProcurementTypeCode>
+      <cbc:Note languageID="FRA">Le montant du marché de maîtrise d'œuvre final sera déterminé à l'issue de la phase de négociation.
+L'identité du signataire désigné dans le présent avis correspond au lauréat du concours choisi le 26 octobre 2026 par l'organe délibérant de la collectivité.</cbc:Note>
+      <cac:MainCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">71200000</cbc:ItemClassificationCode>
+      </cac:MainCommodityClassification>
+      <cac:RealizedLocation>
+         <cac:Address>
+            <cbc:CityName>Fontenay Le Comte</cbc:CityName>
+            <cbc:PostalZone>85200</cbc:PostalZone>
+            <cbc:CountrySubentityCode listName="nuts">FRG05</cbc:CountrySubentityCode>
+            <cac:Country>
+               <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+            </cac:Country>
+         </cac:Address>
+      </cac:RealizedLocation>
+   </cac:ProcurementProject>
+   <cac:ProcurementProjectLot>
+      <cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+      <cac:TenderingTerms>
+         <cbc:FundingProgramCode listName="eu-funded">no-eu-funds</cbc:FundingProgramCode>
+         <cac:AwardingTerms>
+            <cac:AwardingCriterion>
+               <cac:SubordinateAwardingCriterion>
+                  <cbc:AwardingCriterionTypeCode listName="award-criterion-type">quality</cbc:AwardingCriterionTypeCode>
+                  <cbc:Name languageID="FRA">Qualité technique et professionnelle</cbc:Name>
+                  <cbc:Description languageID="FRA">Qualité technique et professionnelle appréciée au regard des compétences, de l’expérience, des moyens techniques et humains présentés</cbc:Description>
+               </cac:SubordinateAwardingCriterion>
+               <cac:SubordinateAwardingCriterion>
+                  <cbc:AwardingCriterionTypeCode listName="award-criterion-type">quality</cbc:AwardingCriterionTypeCode>
+                  <cbc:Name languageID="FRA">Qualité des références</cbc:Name>
+                  <cbc:Description languageID="FRA">Qualité des références appréciée notamment au regard du document de présentation des 3 références spécifiques et évaluée selon la qualité architecturale et technique des réalisations présentées</cbc:Description>
+               </cac:SubordinateAwardingCriterion>
+            </cac:AwardingCriterion>
+         </cac:AwardingTerms>
+         <cac:AdditionalInformationParty>
+            <cac:PartyIdentification>
+               <cbc:ID>ORG-0001</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:AdditionalInformationParty>
+         <cac:DocumentProviderParty>
+            <cac:PartyIdentification>
+               <cbc:ID>ORG-0001</cbc:ID>
+            </cac:PartyIdentification>
+         </cac:DocumentProviderParty>
+         <cac:AppealTerms>
+            <cac:PresentationPeriod>
+               <cbc:Description languageID="FRA">Les recours susceptibles d’être mis en œuvre sont les suivants :
+- Recours administratif auprès du Président de la CADA
+- Référé pré contractuel et contractuel, dans les conditions définies aux articles L.551-1 et L.551-13 du Code de Justice Administrative ;
+- Recours pour excès de pouvoir, conformément aux dispositions de l’article R.421-1 du code de justice administrative, dans un délai de 2 mois à compter de la notification ou de la publication de la décision contestée faisant grief.
+- Recours de pleine juridiction ouvert aux tiers justifiant d’un intérêt lésé, et pouvant être exercé dans les deux mois suivant la date à laquelle la conclusion du contrat est rendue publique.</cbc:Description>
+            </cac:PresentationPeriod>
+            <cac:AppealInformationParty>
+               <cac:PartyIdentification>
+                  <cbc:ID>ORG-0003</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealInformationParty>
+            <cac:AppealReceiverParty>
+               <cac:PartyIdentification>
+                  <cbc:ID>ORG-0003</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:AppealReceiverParty>
+         </cac:AppealTerms>
+      </cac:TenderingTerms>
+      <cac:ProcurementProject>
+         <cbc:ID>2025026</cbc:ID>
+         <cbc:Name languageID="FRA">Concours restreint de maitrise d’œuvre pour des travaux de réhabilitation et construction d’une nouvelle salle omnisports à Fontenay Le Comte</cbc:Name>
+         <cbc:Description languageID="FRA">La présente consultation porte sur un concours restreint d'architecture pour des travaux de réhabilitation et construction d’une nouvelle salle omnisports à Fontenay Le Comte. A l'issue de la procédure de concours, un marché sans publicité ni mise en
+concurrence préalable sera conclu, avec le (ou les) lauréat(s), dans les conditions prévues par l'article R. 2122-6 du code de la
+commande publique. Ce marché de maîtrise d'oeuvre comprendra : - Les éléments de mission de base définis par l'article R.
+2431-1 et suivants du code de la commande publique, déclinés ainsi : - les études d'esquisse (ESQ) : remises dans le cadre du
+concours - les études d'avant-projet sommaire (APS) - les études d'avant-projet définitif (APD) - les études projet (PRO) -
+l'assistance à la passation des contrats de travaux (ACT) - les études d'exécution (EXE1)en phase études et VISA en phase
+travaux - la direction de l'exécution des marchés publics de travaux (DET) - l'assistance aux opérations
+de réception (AOR) Et des missions complémentaires suivante: - la détermination des couts d'exploitation et maintenance (CEM); - Coordination SSI (CSSI) et - Devis quantitatifs estimatifs (DQE)</cbc:Description>
+         <cbc:ProcurementTypeCode listName="contract-nature">services</cbc:ProcurementTypeCode>
+         <cbc:Note languageID="FRA">En application des dispositions de l'article R2162-20 du CCP, relatif aux marchés publics, les
+candidats ayant remis des prestations conformes au dossier de consultation bénéficieront d'une prime. Pour le lauréat cette
+prime constituera une avance sur honoraires. Le montant de la prime est fixée, forfaitairement à 38 450 euros HT ; toutefois, en cas de remise de prestations incomplètes ou insuffisantes, le jury pourra proposer de minorer l'indemnité qui sera allouée aux candidats concernés. Cette indemnité pourra être réduite ou supprimée par le Jury. Pour l'équipe lauréate cette indemnité lui sera versée en même temps que les autres candidats. Cette somme sera considérée comme acompte, et sera
+déduite des honoraires dus au titre de l'esquisse. Cette indemnité sera payée dès la décision du pouvoir adjudicateur portant sur l'examen des propositions du jury et sur présentation d'une facture à produire par les concurrents. Le paiement interviendra selon les règles en vigueur au moment du dépôt de cette facture. Cette facture n'est recevable qu'après approbation de la décision du Maître de l'Ouvrage et notification de celle-ci au titulaire</cbc:Note>
+         <cac:MainCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">71200000</cbc:ItemClassificationCode>
+         </cac:MainCommodityClassification>
+         <cac:RealizedLocation>
+            <cac:Address>
+               <cbc:CityName>Fontenay Le Comte</cbc:CityName>
+               <cbc:PostalZone>85200</cbc:PostalZone>
+               <cbc:CountrySubentityCode listName="nuts">FRG05</cbc:CountrySubentityCode>
+               <cac:Country>
+                  <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+               </cac:Country>
+            </cac:Address>
+         </cac:RealizedLocation>
+      </cac:ProcurementProject>
+   </cac:ProcurementProjectLot>
+   <cac:TenderResult>
+      <cbc:AwardDate>2000-01-01Z</cbc:AwardDate>
+   </cac:TenderResult>
+</ContractAwardNotice>

@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><PriorInformationNotice xmlns="urn:oasis:names:specification:ubl:schema:xsd:PriorInformationNotice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2" xmlns:efac="http://data.europa.eu/p27/eforms-ubl-extension-aggregate-components/1" xmlns:efbc="http://data.europa.eu/p27/eforms-ubl-extension-basic-components/1" xmlns:efext="http://data.europa.eu/p27/eforms-ubl-extensions/1" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
+   <ext:UBLExtensions>
+      <ext:UBLExtension>
+         <ext:ExtensionContent>
+            <efext:EformsExtension>
+               <efac:NoticeSubType>
+                  <cbc:SubTypeCode listName="notice-subtype">E1</cbc:SubTypeCode>
+               </efac:NoticeSubType>
+               <efac:Organizations>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0001</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="FRA">RTE Réseau de Transport d’Electricité </cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:StreetName>RTE Immeuble WINDOW 7C, place du Dôme </cbc:StreetName>
+                           <cbc:CityName>PARIS LA DEFENSE CEDEX</cbc:CityName>
+                           <cbc:PostalZone>92073 </cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">FR105</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>444 619 258 02482</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Name>Anne-Gaelle DEVOITINNE </cbc:Name>
+                           <cbc:ElectronicMail>anne-gaelle.devoitinne@rte-france.com</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+                  <efac:Organization>
+                     <efac:Company>
+                        <cbc:WebsiteURI>https://op.europa.eu</cbc:WebsiteURI>
+                        <cac:PartyIdentification>
+                           <cbc:ID schemeName="organization">ORG-0000</cbc:ID>
+                        </cac:PartyIdentification>
+                        <cac:PartyName>
+                           <cbc:Name languageID="FRA">Publications Office of the European Union</cbc:Name>
+                        </cac:PartyName>
+                        <cac:PostalAddress>
+                           <cbc:CityName>Luxembourg</cbc:CityName>
+                           <cbc:PostalZone>2417</cbc:PostalZone>
+                           <cbc:CountrySubentityCode listName="nuts">LU000</cbc:CountrySubentityCode>
+                           <cac:Country>
+                              <cbc:IdentificationCode listName="country">LUX</cbc:IdentificationCode>
+                           </cac:Country>
+                        </cac:PostalAddress>
+                        <cac:PartyLegalEntity>
+                           <cbc:CompanyID>PUBL</cbc:CompanyID>
+                        </cac:PartyLegalEntity>
+                        <cac:Contact>
+                           <cbc:Telephone>+352 29291</cbc:Telephone>
+                           <cbc:ElectronicMail>ted@publications.europa.eu</cbc:ElectronicMail>
+                        </cac:Contact>
+                     </efac:Company>
+                  </efac:Organization>
+               </efac:Organizations>
+            <efac:Publication><efbc:NoticePublicationID schemeName="ojs-notice-id">00825606-2026</efbc:NoticePublicationID><efbc:GazetteID schemeName="ojs-id">231/2026</efbc:GazetteID><efbc:PublicationDate>2026-11-27+01:00</efbc:PublicationDate></efac:Publication></efext:EformsExtension>
+         </ext:ExtensionContent>
+      </ext:UBLExtension>
+   </ext:UBLExtensions>
+   <cbc:UBLVersionID>2.3</cbc:UBLVersionID>
+   <cbc:CustomizationID>eforms-sdk-1.16</cbc:CustomizationID>
+   <cbc:ID schemeName="notice-id">a6a4b5f2-2eb6-4ab4-a387-8710a6f6a4e9</cbc:ID>
+   <cbc:IssueDate>2026-11-25Z</cbc:IssueDate>
+   <cbc:IssueTime>16:15:15Z</cbc:IssueTime>
+   <cbc:VersionID>01</cbc:VersionID>
+   <cbc:RegulatoryDomain>other</cbc:RegulatoryDomain>
+   <cbc:NoticeTypeCode listName="consultation">pmc</cbc:NoticeTypeCode>
+   <cbc:NoticeLanguageCode>FRA</cbc:NoticeLanguageCode>
+   <cac:ContractingParty>
+      <cac:Party>
+         <cac:PartyIdentification>
+            <cbc:ID schemeName="organization">ORG-0001</cbc:ID>
+         </cac:PartyIdentification>
+         <cac:ServiceProviderParty>
+            <cbc:ServiceTypeCode listName="organisation-role">ted-esen</cbc:ServiceTypeCode>
+            <cac:Party>
+               <cac:PartyIdentification>
+                  <cbc:ID schemeName="organization">ORG-0000</cbc:ID>
+               </cac:PartyIdentification>
+            </cac:Party>
+         </cac:ServiceProviderParty>
+      </cac:Party>
+   </cac:ContractingParty>
+   <cac:TenderingTerms>
+      <cac:ProcurementLegislationDocumentReference>
+         <cbc:ID>Autre</cbc:ID>
+      </cac:ProcurementLegislationDocumentReference>
+   </cac:TenderingTerms>
+   <cac:ProcurementProject>
+      <cbc:Name languageID="FRA">Logiciel d'architecture d'entreprise</cbc:Name>
+      <cbc:Description languageID="FRA">1-Contexte : Depuis plusieurs années, RTE évolue dans un contexte marqué par une augmentation soutenue des investissements liée notamment à l’électrification des usages, au développement des énergies renouvelables, au renouvellement des infrastructures et à l’adaptation du réseau aux enjeux de la transition énergétique. Cette évolution s’accompagne d’une complexification croissante des processus de décision ainsi que des interactions entre métiers, directions et systèmes d’information. Dans ce contexte, la capacité à comprendre, partager et capitaliser les connaissances relatives aux activités de l’entreprise constitue un enjeu majeur. Les informations nécessaires au pilotage des activités et à la préparation des décisions sont aujourd’hui réparties dans plusieurs outils, référentiels ou documents présentant des niveaux de structuration et de maturité variables. Cette situation peut limiter la visibilité transverse, rendre plus complexe l’analyse des dépendances entre activités et compliquer la capitalisation des connaissances. Afin d’explorer ces sujets, RTE a engagé depuis 2026 plusieurs travaux d’expérimentation et de modélisation visant à évaluer l’apport d’une représentation transverse et structurée des activités de l’entreprise. Par ailleurs, différents outils et référentiels sont déjà utilisés sur certains périmètres fonctionnels. Le présent AMI s’inscrit donc dans un contexte où plusieurs approches et solutions coexistent déjà au sein de l’entreprise.
+2-Objet de l’AMI : Le présent Appel à Manifestation d’Intérêt a pour objectif d’identifier les solutions du marché susceptibles de répondre aux besoins de RTE en matière de modélisation des processus, de gestion d’un référentiel transverse d’entreprise, de gouvernance et de capitalisation des informations associées. Le présent AMI vise à recueillir auprès des éditeurs et intégrateurs des informations permettant d’identifier les solutions disponibles sur le marché, d’évaluer leur adéquation aux besoins exprimés, de comprendre leurs modalités de mise en œuvre et d’exploitation et d’apprécier les modèles de licence ainsi que les principaux paramètres économiques associés.La démarche est conduite sans présupposer du choix de la solution cible. Les outils déjà utilisés ou expérimentés au sein de l’entreprise seront évalués selon les mêmes principes que les autres solutions du marché.
+3-Expression du besoin : RTE recherche une solution permettant de constituer un référentiel d’entreprise partagé offrant une vision cohérente des activités, des processus, des organisations et des principaux objets qui structurent son fonctionnement. La solution devra permettre de capitaliser durablement les connaissances de l’entreprise, d’en assurer la gouvernance et de faciliter leur partage entre les différentes parties prenantes. La démarche recherchée ne se limite pas à la seule cartographie des processus. RTE souhaite disposer d’un référentiel transverse permettant de relier et d’exploiter de manière cohérente les différentes dimensions de l’entreprise afin de mieux comprendre leurs interactions, leurs dépendances et leurs impacts. La solution devra permettre de maintenir un lien cohérent entre les objets du référentiel et leurs différentes représentations, afin de garantir l’unicité, la cohérence et la pérennité de l’information au sein de l’entreprise.La solution recherchée n’a pas vocation à constituer un moteur d’optimisation ou de simulation avancée. Elle doit avant tout fournir un socle pérenne de modélisation, de capitalisation et de gouvernance des connaissances de l’entreprise. Ce socle devra néanmoins pouvoir être exploité dans le cadre de futures démarches d’analyse, de scénarisation, d’évaluation des impacts et d’aide à la décision.
+4-Principales capacités recherchées : 4.1-Modélisation des processus : La solution doit permettre de représenter les chaînes de valeur, les processus, les activités et les mécanismes de décision selon différents niveaux de détail, afin de favoriser la compréhension, le partage et la pérennisation des connaissances. Elle devra permettre de représenter les interactions entre métiers et de faciliter la lecture transverse du fonctionnement de l’entreprise.
+4.2-Référentiel transverse d’entreprise : La solution doit permettre de constituer un référentiel unique reliant les principaux objets de l’entreprise tels que les organisations, rôles, processus, applications, données, ressources, capacités métier, actifs, risques ou décisions. Les objets utilisés dans les différentes représentations devront rester synchronisés avec le référentiel afin de garantir la cohérence globale de l’information. La capacité à faire évoluer ce référentiel et à l’adapter aux besoins de l’entreprise constituera un élément important d’appréciation.
+4.3-Gouvernance et diffusion de la connaissance : RTE souhaite disposer de mécanismes permettant d’organiser la gouvernance de l’information, de définir les responsabilités associées aux objets du référentiel et d’assurer la qualité ainsi que la pérennité des connaissances dans le temps.La solution devra également permettre une diffusion large des informations auprès des populations concernées, ainsi que différents modes de contribution adaptés aux usages et à la maturité des organisations.
+4.4-Intégration dans l’écosystème de l’entreprise : La solution doit pouvoir s’intégrer dans un environnement composé de multiples référentiels et outils. Les capacités d’interopérabilité, d’import, d’export, d’échange de données et de reprise d’un référentiel existant constitueront des critères importants d’évaluation afin de limiter les ressaisies et de favoriser la cohérence des informations dans le temps. Une attention particulière sera portée à la capacité de reprise des objets, relations, métadonnées et représentations existants.</cbc:Description>
+      <cbc:ProcurementTypeCode listName="contract-nature">services</cbc:ProcurementTypeCode>
+      <cac:MainCommodityClassification>
+         <cbc:ItemClassificationCode listName="cpv">72200000</cbc:ItemClassificationCode>
+      </cac:MainCommodityClassification>
+      <cac:RealizedLocation>
+         <cac:Address>
+            <cbc:StreetName>RTE Immeuble WINDOW 7C, place du Dôme</cbc:StreetName>
+            <cbc:CityName>PARIS LA DEFENSE CEDEX</cbc:CityName>
+            <cbc:PostalZone>92073</cbc:PostalZone>
+            <cbc:CountrySubentityCode listName="nuts">FR105</cbc:CountrySubentityCode>
+            <cac:Country>
+               <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+            </cac:Country>
+         </cac:Address>
+      </cac:RealizedLocation>
+   </cac:ProcurementProject>
+   <cac:ProcurementProjectLot>
+      <cbc:ID schemeName="Lot">LOT-0001</cbc:ID>
+      <cac:TenderingTerms>
+         <cac:Language>
+            <cbc:ID>FRA</cbc:ID>
+         </cac:Language>
+      </cac:TenderingTerms>
+      <cac:TenderingProcess>
+         <ext:UBLExtensions>
+            <ext:UBLExtension>
+               <ext:ExtensionContent>
+                  <efext:EformsExtension>
+                     <efac:AnswerReceptionPeriod>
+                        <cbc:EndDate>2027-01-08+01:00</cbc:EndDate>
+                        <cbc:EndTime>12:00:00+01:00</cbc:EndTime>
+                     </efac:AnswerReceptionPeriod>
+                  </efext:EformsExtension>
+               </ext:ExtensionContent>
+            </ext:UBLExtension>
+         </ext:UBLExtensions>
+         <cbc:SubmissionMethodCode listName="esubmission">not-allowed</cbc:SubmissionMethodCode>
+      </cac:TenderingProcess>
+      <cac:ProcurementProject>
+         <cbc:Name languageID="FRA">Logiciel d'architecture d'entreprise</cbc:Name>
+         <cbc:Description languageID="FRA">4.5-Fonctionnalités complémentaires : Sans constituer le cœur du besoin exprimé dans le présent AMI, des capacités complémentaires telles que l’analyse de performance, le process mining, la simulation ou l’analyse avancée des processus pourront être valorisées dans l’évaluation des solutions.
+5-Éléments attendus des répondants : Les répondants sont invités à présenter leur solution de manière structurée en faisant explicitement le lien entre ses capacités et les besoins exprimés dans la présente expression de besoin.
+Les informations transmises dans le cadre du présent AMI le sont à des fins d’étude et de préparation d’un éventuel marché public et ne constituent pas des offres fermes.
+
+5.1-La solution proposée :
+
+Le répondant précisera notamment :
+
+•	le positionnement général de la solution
+•	les principaux cas d’usage couverts
+•	les populations d’utilisateurs visées
+•	les références clients significatives
+•	les principales évolutions récentes et la feuille de route du produit
+
+5.2-Couverture du besoin :
+
+Pour chaque capacité présentée, le répondant précisera :
+
+•	si elle est disponible nativement
+•	si elle nécessite un paramétrage
+•	si elle repose sur un module complémentaire
+•	si elle nécessite un développement spécifique
+•	les éventuelles limites, dépendances ou prérequis
+
+5.3-Modalités de mise en œuvre :
+
+Le répondant décrira :
+
+•	les modalités de mise en œuvre de la solution (principales étapes, prérequis, typologie de projet)
+•	les prestations d’accompagnement proposées (conseil, paramétrage, configuration)
+•	les prestations de formation
+•	les modalités de support et de maintenance
+•	le rôle éventuel d’un partenaire intégrateur
+
+Ces éléments sont attendus à un niveau de détail compatible avec une étude préalable, sans travail de conception spécifique disproportionné.
+
+5.4-Modèle économique :
+
+Le répondant présentera :
+
+•	le modèle de licence (types de licences, profils d’utilisateurs, éventuels paliers)
+•	les principales modalités de tarification (mode de calcul, éventuels paliers de volume, prestations facultatives)
+•	des ordres de grandeur indicatifs de coûts de mise en œuvre et de coûts récurrents d’exploitation, de maintenance et de support, éventuellement illustrés par des scénarios types ou des cas clients comparables
+•	les principales hypothèses retenues pour ces ordres de grandeur (périmètre fonctionnel, volumes d’utilisateurs, environnement d’hébergement, etc.)
+
+Le répondant précisera notamment les hypothèses retenues concernant :
+
+•	les populations en consultation
+•	les populations contributrices
+•	les administrateurs et gestionnaires du référentiel
+
+Les informations économiques demandées dans le cadre du présent AMI sont fournies à titre purement indicatif et ne constituent ni une offre, ni un engagement de prix pour une éventuelle procédure ultérieure.
+
+À titre informatif, les travaux actuellement réalisés dans le cadre de la démarche portent sur les ordres de grandeur suivants :
+
+•	environ 9 directions actuellement engagées dans la démarche
+•	une centaine d’utilisateurs impliqués
+•	environ 1 300 objets de référentiel
+•	plus de 250 diagrammes et représentations associés
+
+Ces éléments sont communiqués à titre indicatif et ne constituent pas un engagement contractuel de RTE.
+
+5.5-Nature de la consultation et suites éventuelles :
+La présente consultation est organisée exclusivement à des fins d’étude et de préparation d’un éventuel marché public. Elle ne constitue :
+
+•	ni un appel à la concurrence
+•	ni une consultation en vue de la remise d’offres
+•	ni un engagement de RTE à lancer ultérieurement une procédure
+
+La participation ou l’absence de participation à la présente consultation n’aura aucune incidence sur la possibilité de candidater à une éventuelle procédure ultérieure.
+Les informations recueillies pourront être utilisées pour définir le besoin et préparer une éventuelle mise en concurrence, sous réserve du respect du secret des affaires, de l’égalité de traitement entre opérateurs économiques et de la libre concurrence.
+
+Pour manifester votre intérêt, vous pouvez envoyer les éléments demandés par mail à : anne-gaelle.devoitinne@rte-france.com en mettant en copie ali.cherradi_externe@rte-france.com et jerome.bottana@rte-france.com</cbc:Description>
+         <cbc:ProcurementTypeCode listName="contract-nature">services</cbc:ProcurementTypeCode>
+         <cac:MainCommodityClassification>
+            <cbc:ItemClassificationCode listName="cpv">72200000</cbc:ItemClassificationCode>
+         </cac:MainCommodityClassification>
+         <cac:RealizedLocation>
+            <cac:Address>
+               <cbc:CountrySubentityCode listName="nuts">FR105</cbc:CountrySubentityCode>
+               <cac:Country>
+                  <cbc:IdentificationCode listName="country">FRA</cbc:IdentificationCode>
+               </cac:Country>
+            </cac:Address>
+         </cac:RealizedLocation>
+      </cac:ProcurementProject>
+   </cac:ProcurementProjectLot>
+</PriorInformationNotice>
