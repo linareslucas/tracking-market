@@ -3,7 +3,7 @@
 Outil de veille quotidienne des marchés publics de services (BOAMP, TED, DECP, profils d'acheteurs).
 Spécification : [`docs/SPEC.md`](docs/SPEC.md). Analyse des sources : [`docs/ANALYSIS.md`](docs/ANALYSIS.md). Schéma : [`docs/SCHEMA.md`](docs/SCHEMA.md).
 
-**État actuel : phase 0 (socle).** Pour l'instant, seul le connecteur factice `dummy` est branché.
+**État actuel : phase 1 (données officielles).** Connecteurs BOAMP et TED (France), import DECP, enrichissement SIRENE, référentiels CPV/NUTS, dédoublonnage multi-sources.
 
 ## Démarrage local
 
@@ -32,6 +32,22 @@ docker compose exec api veille run dummy
 ```bash
 docker compose exec api veille enqueue dummy --backfill-days 90
 ```
+
+## Commandes principales
+
+| Commande | Rôle |
+|---|---|
+| `veille run boamp` / `veille run ted` | collecte incrémentale (`--backfill-days 90` pour un rattrapage, sans déplacer le curseur) |
+| `veille dedup` | rattache les avis aux procédures (`--recompute` recalcule les agrégats) |
+| `veille awards` | reconstruit les attributions à partir des avis |
+| `veille decp` | télécharge et importe les DECP consolidées (services), puis les rattache aux procédures |
+| `veille sirene` | enrichit les organisations qui ont un SIRET |
+| `veille refs load` / `veille refs refresh` | charge ou régénère les référentiels CPV, NUTS et départements |
+| `veille stats` | indicateurs de qualité et de couverture (taux de parsing, remplissage, audit du filtre, recouvrement) |
+| `veille dedup-report` | échantillon CSV des fusions, à valider à la main |
+| `veille reparse <connecteur>` | retraite le stock brut avec le parseur courant |
+
+Le worker enchaîne tout seul : collecte, puis dédoublonnage, attributions et SIRENE. Les DECP sont importées chaque jour à 7 h 45.
 
 ## Développement
 

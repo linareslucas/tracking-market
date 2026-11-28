@@ -40,6 +40,17 @@ Out-of-scope notices are **kept** with `in_scope=false` + `excluded_reason` (`pi
 - BOAMP `contractfolderid` == TED `procedure-identifier` → exact BOAMP↔TED dedup key.
 - TED Search API v3 is anonymous; 1,830 fields; ITERATION mode for >15k results.
 
+## Phase 1 components
+- `connectors/boamp.py` (ODS API, per-day), `connectors/ted.py` (OJ S daily packages, FR only:
+  buyer in France or performance place in France).
+- `parsers/eforms.py` single eForms parser (BOAMP JSON + TED XML via xmltodict convention);
+  `parsers/eforms_pivot.py` mapping; `parsers/boamp_national.py` FNS/MAPA/DSP best effort.
+- `pipeline/normalize.py` CPV validation + départements (NUTS3/postcodes) for all sources.
+- `pipeline/dedup.py` exact ids → references → fuzzy (pg_trgm); traced links, sticky manual unlink.
+- `pipeline/decp.py` DuckDB + COPY import; `pipeline/sirene.py` whitelist only (no personal data).
+- `pipeline/quality.py` (`veille stats`) = acceptance metrics; `veille dedup-report` = CSV sample.
+- `referentials/` CSV extracts of official CPV/NUTS code lists (`veille refs refresh`).
+
 ## Commands
 ```bash
 uv sync                                   # install

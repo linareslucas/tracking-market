@@ -120,6 +120,17 @@ def awards() -> None:
     typer.echo(f"{build_notice_awards(get_engine())} award rows")
 
 
+@app.command()
+def stats(markdown: bool = True) -> None:
+    """Data quality and coverage metrics."""
+    import json
+
+    from veille.pipeline.quality import format_markdown, quality_report
+
+    report = quality_report(get_engine())
+    typer.echo(format_markdown(report) if markdown else json.dumps(report, default=str, indent=1))
+
+
 refs_app = typer.Typer(help="Reference data (CPV, NUTS, départements)")
 app.add_typer(refs_app, name="refs")
 
