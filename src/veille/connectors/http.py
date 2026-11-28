@@ -59,6 +59,28 @@ class HttpClient:
             delay = min(delay * 2, 120)
         raise RuntimeError("unreachable")
 
+    def json(self, method: str, url: str, **kwargs: Any) -> Any:
+        """Request and decode JSON, retrying when the body is truncated or invalid (a proxy or
+        server cutting a 200 response mid-transfer)."""
+        delay = self.retry_base_delay_s
+        for attempt in range(self.max_retries + 1):
+            response = self.request(method, url, **kwargs)
+            try:
+                return response.json()
+            except ValueError as exc:
+                if attempt == self.max_retries:
+                    raise
+                log.warning("http.invalid_json", url=url, error=str(exc)[:200], attempt=attempt + 1)
+                time.sleep(delay)
+                delay = min(delay * 2, 120)
+        raise RuntimeError("unreachable")
+
+    def get_json(self, url: str, **kwargs: Any) -> Any:
+        return self.json("GET", url, **kwargs)
+
+    def post_json(self, url: str, **kwargs: Any) -> Any:
+        return self.json("POST", url, **kwargs)
+
     def get(self, url: str, **kwargs: Any) -> httpx.Response:
         return self.request("GET", url, **kwargs)
 

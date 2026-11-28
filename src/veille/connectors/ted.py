@@ -83,7 +83,7 @@ class TedConnector(Connector):
             d = day + timedelta(days=offset)
             if d > self.today():
                 return None
-            response = self.http.post(
+            data = self.http.post_json(
                 SEARCH_URL,
                 json={
                     "query": f"publication-date={d:%Y%m%d}",
@@ -91,7 +91,7 @@ class TedConnector(Connector):
                     "limit": 1,
                 },
             )
-            notices = response.json().get("notices") or []
+            notices = data.get("notices") or []
             if notices and notices[0].get("ojs-number"):
                 return parse_ojs(notices[0]["ojs-number"])
         return None

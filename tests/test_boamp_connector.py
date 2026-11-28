@@ -75,3 +75,18 @@ def test_end_to_end_pipeline(db, store):
     c2 = connector({"2026-11-27": RECORDS}, calls, date(2026, 11, 27))
     again = run_connector(c2, db, store, backfill_from=date(2026, 11, 27))
     assert again.items_new == 0 and again.notices_upserted == 0  # idempotent
+
+
+def test_truncated_json_body_is_retried():
+    calls = {"n": 0}
+
+    def handler(request):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(200, content=b'{"total_count": 1, "results": [{"idw')
+        return httpx.Response(200, json={"total_count": 1, "results": [RECORDS[0]]})
+
+    http = HttpClient(transport=httpx.MockTransport(handler), retry_base_delay_s=0)
+    c = BoampConnector(http=http, today=date(2026, 11, 27))
+    assert len(list(c.fetch_since({"last_day": "2026-11-27"}))) == 1
+    assert calls["n"] == 2

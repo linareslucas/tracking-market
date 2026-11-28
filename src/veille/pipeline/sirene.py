@@ -120,7 +120,7 @@ def enrich_organizations(
         for org in orgs:
             stats["checked"] += 1
             try:
-                payload = http.get(API, params={"q": org.siret, "page": 1, "per_page": 1}).json()
+                payload = http.get_json(API, params={"q": org.siret, "page": 1, "per_page": 1})
             except Exception as exc:
                 stats["errors"] += 1
                 log.warning("sirene.error", siret=org.siret, error=str(exc))

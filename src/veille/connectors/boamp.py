@@ -95,7 +95,7 @@ class BoampConnector(Connector):
     def fetch_day(self, day: date) -> Iterator[dict[str, Any]]:
         offset = 0
         while True:
-            response = self.http.get(
+            data = self.http.get_json(
                 API,
                 params={
                     "where": f"dateparution=date'{day.isoformat()}'",
@@ -104,7 +104,6 @@ class BoampConnector(Connector):
                     "offset": offset,
                 },
             )
-            data = response.json()
             yield from data["results"]
             offset += PAGE_SIZE
             if offset >= data["total_count"] or not data["results"]:
