@@ -72,6 +72,29 @@ def enqueue(connector: str, backfill_days: int = 0) -> None:
     typer.echo(f"job {job_id}" if job_id else "already queued")
 
 
+refs_app = typer.Typer(help="Reference data (CPV, NUTS, départements)")
+app.add_typer(refs_app, name="refs")
+
+
+@refs_app.command("load")
+def refs_load() -> None:
+    """Load shipped CSV referentials into the database."""
+    from veille.referentials.load import load_referentials
+
+    typer.echo(load_referentials(get_engine()))
+
+
+@refs_app.command("refresh")
+def refs_refresh(ref: str = "develop") -> None:
+    """Regenerate CSV referentials from the eForms SDK code lists (then commit them)."""
+    from veille.referentials.build import refresh
+
+    result = refresh(ref)
+    typer.echo(result)
+    if result["problems"]:
+        raise typer.Exit(1)
+
+
 @app.command()
 def worker() -> None:
     """Start the scheduler + job worker (long-running)."""

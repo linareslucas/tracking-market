@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from veille.connectors.base import Connector, NormalizedNotice, RawItem, RawPayload
 from veille.logging import get_logger
 from veille.models import ConnectorRun, ConnectorState, Notice, RawDocument
+from veille.pipeline.normalize import normalize_notice
 from veille.pipeline.scope import decide_scope
 from veille.storage import RawStore
 
@@ -41,6 +42,7 @@ def _now() -> datetime:
 
 
 def notice_row(raw_document_id: int, source: str, n: NormalizedNotice) -> dict[str, Any]:
+    n = normalize_notice(n)
     decision = decide_scope(n)
     payload = dict(n.payload)
     payload["_scope_rule"] = decision.rule

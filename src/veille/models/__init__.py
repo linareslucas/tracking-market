@@ -2,5 +2,17 @@
 
 from veille.models.base import Base
 from veille.models.ingestion import ConnectorRun, ConnectorState, Job, Notice, RawDocument
+from veille.models.reference import CpvCode, Department, NutsCode, Region
 
-__all__ = ["Base", "ConnectorRun", "ConnectorState", "Job", "Notice", "RawDocument"]
+__all__ = [
+    "Base",
+    "ConnectorRun",
+    "ConnectorState",
+    "CpvCode",
+    "Department",
+    "Job",
+    "Notice",
+    "NutsCode",
+    "RawDocument",
+    "Region",
+]

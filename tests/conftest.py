@@ -13,6 +13,7 @@ TEST_DB_URL = os.environ.get(
 )
 FIXTURES = Path(__file__).parent / "fixtures"
 TABLES = ["notices", "raw_documents", "connector_runs", "connector_state", "jobs"]
+REFERENCE_TABLES = ["cpv_codes", "nuts_codes", "departments", "regions"]
 
 
 def _ensure_database(url: str) -> None:

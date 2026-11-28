@@ -32,7 +32,7 @@ services:
 
   migrate:
     <<: *app
-    command: ["alembic", "upgrade", "head"]
+    command: ["sh", "-c", "alembic upgrade head && veille refs load"]
     restart: "no"
     depends_on:
       db:
