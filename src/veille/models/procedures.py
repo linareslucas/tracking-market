@@ -32,6 +32,14 @@ class Organization(TimestampMixin, Base):
             postgresql_using="gin",
             postgresql_ops={"normalized_name": "gin_trgm_ops"},
         ),
+        # Buyer-only trigram index used by fuzzy dedup (suppliers from DECP are ~95 % of rows).
+        Index(
+            "ix_organizations_buyer_name_trgm",
+            "normalized_name",
+            postgresql_using="gin",
+            postgresql_ops={"normalized_name": "gin_trgm_ops"},
+            postgresql_where=text("kind IN ('buyer', 'both')"),
+        ),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
