@@ -123,11 +123,19 @@ def build_scheduler(engine: Engine, settings: Settings) -> BackgroundScheduler:
     scheduler.add_job(
         queue.requeue_stale, "interval", minutes=15, args=[engine], id="requeue_stale"
     )
+    scheduler.add_job(
+        queue.close_interrupted_runs,
+        "interval",
+        minutes=30,
+        args=[engine],
+        id="close_interrupted_runs",
+    )
     return scheduler
 
 
 def serve(engine: Engine, settings: Settings, poll_seconds: float = 5.0) -> None:
     worker_id = f"{socket.gethostname()}:{os.getpid()}"
+    queue.close_interrupted_runs(engine)
     scheduler = build_scheduler(engine, settings)
     scheduler.start()
     log.info("worker.start", worker_id=worker_id, connectors=settings.enabled_connector_list)

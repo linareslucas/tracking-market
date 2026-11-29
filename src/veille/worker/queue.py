@@ -100,3 +100,18 @@ def requeue_stale(engine: Engine, older_than: timedelta = timedelta(hours=2)) ->
         )
         session.commit()
         return res.rowcount
+
+
+def close_interrupted_runs(engine: Engine, older_than: timedelta = timedelta(hours=6)) -> int:
+    """Connector runs left 'running' by a crashed process are marked 'interrupted'."""
+    with Session(engine) as session:
+        res = session.execute(
+            text(
+                "UPDATE connector_runs SET status='interrupted', ended_at=now(), "
+                "error_log=coalesce(error_log, '') || 'process stopped before the end of the run' "
+                "WHERE status='running' AND started_at < now() - :age"
+            ),
+            {"age": older_than},
+        )
+        session.commit()
+        return res.rowcount

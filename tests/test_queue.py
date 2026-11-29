@@ -38,3 +38,24 @@ def test_worker_runs_dummy_connector_job(db, tmp_path):
         jobs = {j.kind: j.status for j in s.query(Job)}
     # The SIRENE job would call the real API: only check that it was queued.
     assert jobs == {"run_connector": "done", "dedup": "done", "sirene": "pending"}
+
+
+def test_close_interrupted_runs(db):
+    from datetime import UTC, datetime, timedelta
+
+    from veille.models import ConnectorRun
+
+    with Session(db) as s:
+        s.add(
+            ConnectorRun(
+                connector="decp",
+                status="running",
+                started_at=datetime.now(UTC) - timedelta(hours=7),
+            )
+        )
+        s.add(ConnectorRun(connector="boamp", status="running"))
+        s.commit()
+    assert queue.close_interrupted_runs(db) == 1
+    with Session(db) as s:
+        statuses = {r.connector: r.status for r in s.query(ConnectorRun)}
+    assert statuses == {"decp": "interrupted", "boamp": "running"}
