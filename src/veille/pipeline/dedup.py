@@ -29,12 +29,14 @@ from veille.models import (
     ProcedureSource,
 )
 from veille.parsers.common import normalize_org_name, normalize_siret
+from veille.pipeline.organizations import resolve_organization
 
 log = get_logger(__name__)
 
 AUTO_LINK_SCORE = 0.85
 REVIEW_SCORE = 0.65
 MIN_BUYER_SCORE = 0.6
+MIN_TITLE_SIM = 0.3
 WEIGHTS = {"title": 0.45, "buyer": 0.25, "deadline": 0.15, "cpv": 0.15}
 SOURCE_PRIORITY = {"boamp": 0, "ted": 1}  # French-language source first for display fields
 
@@ -114,9 +116,19 @@ def find_fuzzy(session: Session, n: Notice) -> FuzzyMatch | None:
     if not siret and not buyer_norm:
         return None
     pub = n.published_at or datetime.now(UTC)
+    # Buyer first (indexed: SIRET, or organization name trigrams), then title similarity on
+    # that small candidate set. Filtering on titles first is far too slow on generic titles.
     rows = session.execute(
         text(
             """
+            WITH buyers AS (
+                SELECT id FROM organizations WHERE :siret <> '' AND siret = :siret
+                UNION
+                SELECT id FROM organizations
+                WHERE :norm <> '' AND kind IN ('buyer', 'both')
+                  AND normalized_name % :norm
+                  AND similarity(normalized_name, :norm) >= :min_buyer
+            )
             SELECT p.id, p.buyer_siret, p.buyer_name, p.deadline_at, p.cpv_main,
                    similarity(p.canonical_title, :title) AS title_sim,
                    EXISTS (SELECT 1 FROM procedure_identifiers i
@@ -124,15 +136,20 @@ def find_fuzzy(session: Session, n: Notice) -> FuzzyMatch | None:
                              AND i.value <> :cfid) AS other_cfid
             FROM procedures p
             WHERE p.merged_into_id IS NULL
-              AND p.canonical_title % :title
-              AND coalesce(p.first_published_at, p.created_at)
-                  BETWEEN :start AND :end
+              -- a procedure with a buyer SIRET always points to that SIRET's organization
+              AND p.buyer_id IN (SELECT id FROM buyers)
+              AND coalesce(p.first_published_at, p.created_at) BETWEEN :start AND :end
+              AND similarity(p.canonical_title, :title) >= :min_title
             ORDER BY title_sim DESC
             LIMIT 20
             """
         ),
         {
             "title": n.title,
+            "siret": siret or "",
+            "norm": buyer_norm,
+            "min_buyer": MIN_BUYER_SCORE,
+            "min_title": MIN_TITLE_SIM,
             "cfid": (n.procedure_identifier or "").lower(),
             "start": pub - timedelta(days=400),
             "end": pub + timedelta(days=30),
@@ -437,6 +454,22 @@ def recompute_procedure(session: Session, procedure_id: int, *, bump_version: bo
     proc.buyer_siret = sirets[0] if sirets else None
     proc.buyer_name = next(
         (n.buyer_name_raw for n in sorted(notices, key=_display_order) if n.buyer_name_raw), None
+    )
+    buyer_info: dict[str, Any] = next(
+        (
+            n.payload_json["buyer"]
+            for n in by_date
+            if isinstance((n.payload_json or {}).get("buyer"), dict)
+        ),
+        {},
+    )
+    proc.buyer_id = resolve_organization(
+        session,
+        proc.buyer_name,
+        proc.buyer_siret,
+        kind="buyer",
+        postcode=buyer_info.get("postcode"),
+        city=buyer_info.get("city"),
     )
 
     # Deadline and value: the most recent notice that states one (corrigenda change them).

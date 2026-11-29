@@ -291,3 +291,26 @@ def test_rerun_is_idempotent(db):
 def test_score_weights():
     assert score_candidate(1, 1, 1, 1) == 1.0
     assert score_candidate(0.9, 1, 0.5, 1) == pytest.approx(0.88)
+
+
+def test_procedure_gets_buyer_organization(db):
+    from veille.models import Organization
+
+    n1 = add(db, "boamp", notice("26-000001"))
+    n2 = add(
+        db,
+        "boamp",
+        notice(
+            "26-000002",
+            buyer_siret_raw=None,
+            title="Autre chose",
+            buyer_name_raw="Syndicat des eaux",
+        ),
+    )
+    run_dedup(db)
+    with Session(db) as s:
+        p1 = procedure_of(db, n1)
+        assert s.get(Organization, p1.buyer_id).siret == "21750001600019"
+        p2 = procedure_of(db, n2)
+        org = s.get(Organization, p2.buyer_id)
+        assert org.siret is None and org.normalized_name == "syndicat eaux"
