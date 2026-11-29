@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     http_timeout_s: float = 60.0
     http_max_retries: int = 5
 
+    # Resource caps (VPS: 4 vCPU, 7.6 GB RAM)
+    duckdb_memory_limit: str = "1GB"
+
     # Enabled connectors for the scheduler (comma-separated)
     enabled_connectors: str = "dummy"
 

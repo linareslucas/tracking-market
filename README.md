@@ -5,6 +5,10 @@ Spécification : [`docs/SPEC.md`](docs/SPEC.md). Analyse des sources : [`docs/AN
 
 **État actuel : phase 1 (données officielles).** Connecteurs BOAMP et TED (France), import DECP, enrichissement SIRENE, référentiels CPV/NUTS, dédoublonnage multi-sources.
 
+## Installation sur le VPS
+
+Voir [`docs/DEPLOY.md`](docs/DEPLOY.md) : un script (`deploy/install.sh`) installe tout (Docker, Caddy HTTPS, pare-feu, fail2ban, sauvegardes) pour `tracking-market.agence-indivisible.fr`.
+
 ## Démarrage local
 
 Prérequis : Docker et Docker Compose. Pour développer hors Docker : [uv](https://docs.astral.sh/uv/).

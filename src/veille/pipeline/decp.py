@@ -107,6 +107,9 @@ def import_parquet(engine: Engine, path: Path) -> dict[str, int]:
     with tempfile.TemporaryDirectory() as tmp:
         csv_path = Path(tmp) / "decp.csv"
         con = duckdb.connect()
+        # The VPS has ~7.6 GB shared with PostgreSQL: cap DuckDB (default is 80 % of RAM).
+        con.execute(f"SET memory_limit = '{get_settings().duckdb_memory_limit}'")
+        con.execute(f"SET temp_directory = '{Path(tmp).as_posix()}'")
         con.execute(
             f"COPY ({_select_sql(path)}) TO '{csv_path.as_posix()}' (HEADER, DELIMITER ',')"
         )

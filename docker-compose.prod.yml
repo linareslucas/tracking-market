@@ -1,0 +1,68 @@
+# Production overrides (VPS). Use with:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Sized for 4 vCPU / 7.6 GB RAM without swap.
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+services:
+  db:
+    <<: *logging
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=50
+      - -c
+      - random_page_cost=1.1
+    shm_size: 512mb
+    mem_limit: 2500m
+
+  migrate:
+    <<: *logging
+
+  api:
+    <<: *logging
+    mem_limit: 768m
+
+  worker:
+    <<: *logging
+    environment:
+      VEILLE_ENABLED_CONNECTORS: ${VEILLE_ENABLED_CONNECTORS:-boamp,ted}
+    mem_limit: 2500m
+
+  caddy:
+    <<: *logging
+    image: caddy:2.8
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:-tracking-market.agence-indivisible.fr}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL must be set in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./deploy/auth.caddy:/etc/caddy/auth.caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 256m
+
+volumes:
+  caddy_data:
+  caddy_config:
