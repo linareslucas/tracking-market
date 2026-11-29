@@ -205,6 +205,12 @@ def match_decp_to_procedures(engine: Engine, min_score: float = 0.45) -> int:
                     LIMIT 1
                 ) m
                 WHERE d.matched_procedure_id IS NULL AND d.object IS NOT NULL AND m.sim >= :min
+                  -- only lines that can match: notified after the oldest procedure, from a
+                  -- buyer that has procedures (avoids scanning the whole DECP history)
+                  AND d.notified_at >= (SELECT (min(first_published_at) - interval '15 days')::date
+                                        FROM procedures)
+                  AND d.buyer_siret IN (SELECT buyer_siret FROM procedures
+                                        WHERE buyer_siret IS NOT NULL)
             )
             UPDATE decp_contracts d
             SET matched_procedure_id = best.procedure_id, match_method = 'buyer_title',
