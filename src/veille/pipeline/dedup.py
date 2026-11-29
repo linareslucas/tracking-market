@@ -37,6 +37,7 @@ AUTO_LINK_SCORE = 0.85
 REVIEW_SCORE = 0.65
 MIN_BUYER_SCORE = 0.6
 MIN_TITLE_SIM = 0.3
+RELAUNCH_GAP_DAYS = 14
 WEIGHTS = {"title": 0.45, "buyer": 0.25, "deadline": 0.15, "cpv": 0.15}
 SOURCE_PRIORITY = {"boamp": 0, "ted": 1}  # French-language source first for display fields
 
@@ -130,6 +131,11 @@ def find_fuzzy(session: Session, n: Notice) -> FuzzyMatch | None:
                   AND similarity(normalized_name, :norm) >= :min_buyer
             )
             SELECT p.id, p.buyer_siret, p.buyer_name, p.deadline_at, p.cpv_main,
+                   (SELECT max(n2.published_at) FROM notices n2
+                    JOIN notice_procedure_links l2 ON l2.notice_id = n2.id
+                         AND l2.reverted_at IS NULL
+                    WHERE l2.procedure_id = p.id AND n2.notice_type = 'contract_notice')
+                       AS last_call_at,
                    similarity(p.canonical_title, :title) AS title_sim,
                    EXISTS (SELECT 1 FROM procedure_identifiers i
                            WHERE i.procedure_id = p.id AND i.scheme = 'eforms_cfid'
@@ -175,6 +181,16 @@ def find_fuzzy(session: Session, n: Notice) -> FuzzyMatch | None:
         score = score_candidate(
             features["title_sim"], features["buyer"], features["deadline"], features["cpv"]
         )
+        # Two initial calls for tenders far apart are usually a relaunch (new procedure after
+        # an unsuccessful one): never auto-link, send to the review queue instead.
+        if (
+            n.notice_type == "contract_notice"
+            and row.last_call_at is not None
+            and n.published_at is not None
+            and abs((n.published_at - row.last_call_at).days) > RELAUNCH_GAP_DAYS
+        ):
+            features["possible_relaunch"] = True
+            score = min(score, AUTO_LINK_SCORE - 0.001)
         if best is None or score > best.score:
             best = FuzzyMatch(row.id, score, features)
     return best
@@ -316,6 +332,27 @@ def unlink_notice(session: Session, notice_id: int, reason: str) -> int | None:
     session.flush()
     recompute_procedure(session, link.procedure_id)
     return link.procedure_id
+
+
+def revert_link_for_reevaluation(session: Session, notice_id: int, rule: str) -> None:
+    """Revert an automatic link so the notice is re-evaluated by the current rules on the next
+    run (unlike a manual unlink, the procedure is not blocked)."""
+    link = session.scalar(
+        select(NoticeProcedureLink).where(
+            NoticeProcedureLink.notice_id == notice_id, NoticeProcedureLink.reverted_at.is_(None)
+        )
+    )
+    if link is None:
+        return
+    link.reverted_at = datetime.now(UTC)
+    link.reverted_reason = f"rule: {rule}"
+    session.execute(
+        ProcedureIdentifier.__table__.delete().where(
+            ProcedureIdentifier.source_notice_id == notice_id
+        )
+    )
+    session.flush()
+    recompute_procedure(session, link.procedure_id, bump_version=True)
 
 
 def link_notice(session: Session, notice: Notice, stats: DedupStats) -> int:

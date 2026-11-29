@@ -314,3 +314,19 @@ def test_procedure_gets_buyer_organization(db):
         p2 = procedure_of(db, n2)
         org = s.get(Organization, p2.buyer_id)
         assert org.siret is None and org.normalized_name == "syndicat eaux"
+
+
+def test_relaunch_goes_to_review_not_auto_link(db):
+    add(db, "boamp", notice("26-000001", deadline_at=T0 + timedelta(days=30)))
+    relaunch = add(
+        db,
+        "boamp",
+        notice(
+            "26-000050", published_at=T0 + timedelta(days=42), deadline_at=T0 + timedelta(days=72)
+        ),
+    )
+    stats = run_dedup(db)
+    assert stats.fuzzy == 0 and stats.new == 2 and stats.review == 1
+    with Session(db) as s:
+        cand = s.scalar(select(DedupCandidate))
+        assert cand.notice_id == relaunch and cand.features["possible_relaunch"] is True
