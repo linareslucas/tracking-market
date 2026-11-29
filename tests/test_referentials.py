@@ -26,7 +26,8 @@ def test_cpv_hierarchy():
 
 def test_every_department_has_a_nuts3():
     deps = {n.department for n in nuts_codes().values() if n.department}
-    assert deps == set(departments())
+    # Overseas collectivities (region "COM": 975, 977, 978, 986-988) are outside NUTS.
+    assert deps == {c for c, d in departments().items() if d["region_code"] != "COM"}
     assert department_of_nuts("FR101") == "75"
     assert department_of_nuts("FRM01") == "2A"
     assert department_of_nuts("FRY50") == "976"
@@ -60,7 +61,7 @@ def test_load_into_database(db):
 
     from veille.referentials.load import load_referentials
 
-    assert load_referentials(db)["departments"] == 101
+    assert load_referentials(db)["departments"] == 107  # 101 départements + 6 COM
     assert load_referentials(db)["cpv"] == 9454  # idempotent
     with db.connect() as conn:
         assert conn.scalar(text("select region_code from departments where code='35'")) == "53"

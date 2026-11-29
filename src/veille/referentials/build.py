@@ -55,7 +55,8 @@ def build_nuts(content: bytes, dest: Path) -> tuple[int, list[str]]:
                 else:
                     unmatched.append(f"{code} {label}")
             w.writerow([code, r.get("parentCode", ""), label, level, dep])
-    missing = sorted(set(departments()) - matched)
+    with_nuts = {c for c, d in departments().items() if d["region_code"] != "COM"}
+    missing = sorted(with_nuts - matched)
     return len(rows), unmatched + [f"département without NUTS3: {m}" for m in missing]
 
 

@@ -29,10 +29,13 @@ log = get_logger(__name__)
 PACKAGE_URL = "https://ted.europa.eu/packages/daily/{year}{number:05d}"
 SEARCH_URL = "https://api.ted.europa.eu/v3/notices/search"
 NOTICE_URL = "https://ted.europa.eu/fr/notice/-/detail/{pub}"
-COUNTRY = "FRA"
+# France plus the overseas collectivities that have their own ISO code in eForms
+# (the overseas départements 971-976 use FRA). Found during the backfill: Saint-Pierre-et-
+# Miquelon buyers publish with country SPM.
+FRENCH_COUNTRIES = ("FRA", "SPM", "BLM", "MAF", "WLF", "PYF", "NCL", "ATF")
 DEFAULT_LOOKBACK_DAYS = 3
 MAX_GAP = 3  # consecutive missing issue numbers tolerated before stopping
-_COUNTRY_MARK = f'listName="country">{COUNTRY}<'.encode()
+_COUNTRY_MARKS = tuple(f'listName="country">{c}<'.encode() for c in FRENCH_COUNTRIES)
 _FILE_RE = re.compile(r"(\d{8})_(\d{4})\.xml$")
 
 
@@ -52,7 +55,7 @@ def publication_number_from_member(name: str) -> str | None:
 
 
 def is_french(ef: eforms.EformsNotice) -> bool:
-    if any(b.country == COUNTRY for b in ef.buyers):
+    if any(b.country in FRENCH_COUNTRIES for b in ef.buyers):
         return True
     return any(n.startswith("FR") for n in ef.nuts)
 
@@ -121,7 +124,7 @@ class TedConnector(Connector):
                     if pub is None or fh is None:
                         continue
                     content = fh.read()
-                    if _COUNTRY_MARK not in content:
+                    if not any(mark in content for mark in _COUNTRY_MARKS):
                         continue
                     try:
                         tree = eforms.xml_to_tree(content)
