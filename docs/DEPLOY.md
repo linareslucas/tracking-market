@@ -114,6 +114,18 @@ Ensuite, tout est automatique (heure de Paris) :
 
 Avec une nouvelle archive : la décompresser comme à l'étape 2, puis relancer `./deploy/install.sh`. Le `.env`, le mot de passe du site et les données sont conservés. Les migrations de base s'appliquent toutes seules au démarrage.
 
+Si la note de version demande de réappliquer le filtre « services » (c'est le cas de la version du 30/11/2026) :
+
+```bash
+cd /opt/veille && sudo -u veille docker compose -f docker-compose.yml -f docker-compose.prod.yml exec worker veille rescope
+```
+
+### Notes de version
+
+- **30/11/2026**
+  - Les marchés de fournitures assortis de services secondaires (matériel + maintenance, par exemple) sont désormais exclus. Lancer `veille rescope` une fois après la mise à jour.
+  - Une consultation relancée devient une procédure à part entière, liée à la première, qui passe au statut « relancée ». Si le premier marché a été attribué au moins 6 mois avant, le lien est typé « renouvellement ».
+
 ## 6. Sauvegardes
 
 - **Chaque jour à 3 h 30** : dump PostgreSQL dans `/var/backups/veille`, vérifié puis conservé 30 jours. Journal : `/var/log/veille-backup.log`.

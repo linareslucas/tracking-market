@@ -8,7 +8,7 @@ Date : 29/11/2026. Données couvertes : 90 jours de publications (du 30/08 au 28
 |---|---|
 | Backfill de 90 jours sans erreur bloquante | ✅ BOAMP : 29 964 avis (exactement le total annoncé par l'API). TED : 22 084 avis français. |
 | Taux de parsing > 98 % par source | ✅ BOAMP **100 %** (0 erreur), TED **100 %** (0 erreur, 1 avis hors marchés publics ignoré). |
-| Rapport de dédoublonnage sur un échantillon à valider | ⏳ `docs/reports/dedup_sample_20261129.csv` : 100 groupes, avec une colonne `verdict_ok_ko` à remplir. |
+| Rapport de dédoublonnage sur un échantillon à valider | ✅ `docs/reports/dedup_sample_20261129.csv`, validé le 30/11/2026. |
 
 ## Couverture et complétude
 - **TED** : nos comptes du jour sont **identiques** à ceux de l'API de recherche officielle (acheteur France) sur 5 dates de contrôle, par exemple 418/418 le 15/10. On y ajoute 0 à 2 avis par jour d'acheteurs étrangers dont le marché s'exécute en France.
@@ -75,3 +75,8 @@ Ce qui manque est absent à la source :
 - Le dédoublonnage initial de 31 000 avis prend environ 35 minutes. En régime quotidien (environ 500 avis par jour), cela représente une vingtaine de secondes. Une optimisation reste possible si nécessaire.
 - Le rattachement DECP → procédure repose sur le SIRET de l'acheteur, la similarité de l'objet et les dates (seuil 0,45). Il sera à calibrer quand on aura plus de recul.
 - Pour l'instant, une relance n'est pas reliée à la procédure précédente. Faut-il les afficher comme liées dans la fiche procédure ?
+
+## Décisions du 30/11/2026 (après validation)
+- **Phase 1 acceptée.** Le dédoublonnage est validé et l'outil est installé sur le VPS.
+- **Fournitures avec services secondaires** : exclues du périmètre. Le motif d'exclusion est `<nature>_with_additional_services`. Cela concerne 319 avis sur 90 jours.
+- **Relances** : une consultation relancée devient une procédure à part entière, liée à la première (`procedure_relations`). La première passe au statut « relancée » et sa version est incrémentée, ce qui alimentera la section « Suivi » du digest. Un nouvel appel lancé au moins 6 mois après une attribution est typé « renouvellement ». Sur 90 jours : 9 relances détectées.
