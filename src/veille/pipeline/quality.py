@@ -68,6 +68,10 @@ QUERIES: dict[str, str] = {
               (SELECT min(published_at) FROM notices WHERE source = 'ted')
               AND (SELECT max(published_at) - interval '1 day' FROM notices WHERE source = 'ted')
     """,
+    "procedure_relations": """
+        SELECT kind, method, count(*) AS n FROM procedure_relations
+        WHERE removed_at IS NULL GROUP BY 1, 2 ORDER BY 3 DESC
+    """,
     "review_queue": """
         SELECT status, count(*) AS n FROM dedup_candidates GROUP BY 1
     """,

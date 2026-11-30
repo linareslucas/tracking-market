@@ -26,6 +26,7 @@ from veille.models import (
     NoticeProcedureLink,
     Procedure,
     ProcedureIdentifier,
+    ProcedureRelation,
     ProcedureSource,
 )
 from veille.parsers.common import normalize_org_name, normalize_siret
@@ -38,6 +39,7 @@ REVIEW_SCORE = 0.65
 MIN_BUYER_SCORE = 0.6
 MIN_TITLE_SIM = 0.3
 RELAUNCH_GAP_DAYS = 14
+RENEWAL_MIN_GAP_DAYS = 180
 WEIGHTS = {"title": 0.45, "buyer": 0.25, "deadline": 0.15, "cpv": 0.15}
 SOURCE_PRIORITY = {"boamp": 0, "ted": 1}  # French-language source first for display fields
 
@@ -216,6 +218,7 @@ class DedupStats:
     new: int = 0
     review: int = 0
     merged: int = 0
+    relaunch: int = 0
 
 
 def _find_procedures(session: Session, ids: list[tuple[str, str]]) -> dict[int, list[str]]:
@@ -402,7 +405,11 @@ def link_notice(session: Session, notice: Notice, stats: DedupStats) -> int:
             target = proc.id
             _link(session, notice, target, "new", None, {})
             stats.new += 1
-            if match and match.score >= REVIEW_SCORE:
+            if match and match.score >= REVIEW_SCORE and match.features.get("possible_relaunch"):
+                # Decision 2026-11-30: a relaunch is its own procedure, linked to the first one.
+                add_relation(session, match.procedure_id, target, match.score, match.features)
+                stats.relaunch += 1
+            elif match and match.score >= REVIEW_SCORE:
                 session.execute(
                     pg_insert(DedupCandidate)
                     .values(
@@ -418,10 +425,85 @@ def link_notice(session: Session, notice: Notice, stats: DedupStats) -> int:
     return target
 
 
+def add_relation(
+    session: Session,
+    earlier_id: int,
+    later_id: int,
+    score: float | None,
+    features: dict[str, Any],
+    method: str = "auto",
+) -> str:
+    """Link a later call to an earlier procedure: 'renewal' if the earlier one was awarded,
+    else 'relaunch'. The earlier procedure is recomputed (status, version) so followers see it."""
+    earlier = session.get(Procedure, earlier_id)
+    later_published = session.scalar(
+        select(func.min(Notice.published_at))
+        .join(NoticeProcedureLink, NoticeProcedureLink.notice_id == Notice.id)
+        .where(
+            NoticeProcedureLink.procedure_id == later_id, NoticeProcedureLink.reverted_at.is_(None)
+        )
+    )
+    gap_days = None
+    if earlier is not None and earlier.first_published_at and later_published:
+        gap_days = (later_published - earlier.first_published_at).days
+    # A new call soon after an award is usually a relaunch of unsuccessful lots, not a renewal.
+    is_renewal = (
+        earlier is not None
+        and earlier.status == "awarded"
+        and gap_days is not None
+        and gap_days >= RENEWAL_MIN_GAP_DAYS
+    )
+    kind = "renewal" if is_renewal else "relaunch"
+    features = {**features, "gap_days": gap_days}
+    session.execute(
+        pg_insert(ProcedureRelation)
+        .values(
+            from_procedure_id=earlier_id,
+            to_procedure_id=later_id,
+            kind=kind,
+            method=method,
+            score=score,
+            features=features,
+        )
+        .on_conflict_do_nothing(constraint="uq_procedure_relations_pair")
+    )
+    session.flush()
+    recompute_procedure(session, earlier_id, bump_version=True)
+    return kind
+
+
+def convert_relaunch_candidates(session: Session) -> int:
+    """Turn pending review candidates flagged as possible relaunches into relations."""
+    converted = 0
+    candidates = session.scalars(
+        select(DedupCandidate).where(
+            DedupCandidate.status == "pending",
+            DedupCandidate.features["possible_relaunch"].astext == "true",
+        )
+    ).all()
+    for cand in candidates:
+        later_id = session.scalar(
+            select(NoticeProcedureLink.procedure_id).where(
+                NoticeProcedureLink.notice_id == cand.notice_id,
+                NoticeProcedureLink.reverted_at.is_(None),
+            )
+        )
+        if later_id is None or later_id == cand.procedure_id:
+            continue
+        add_relation(session, cand.procedure_id, later_id, cand.score, cand.features)
+        cand.status = "converted_to_relation"
+        cand.reviewed_by = "rule: relaunch"
+        cand.reviewed_at = datetime.now(UTC)
+        converted += 1
+    return converted
+
+
 def run_dedup(engine: Engine, *, batch: int = 500, limit: int | None = None) -> DedupStats:
     """Link every in-scope notice that has no active link yet, oldest first."""
     stats = DedupStats()
     with Session(engine) as session:
+        stats.relaunch += convert_relaunch_candidates(session)
+        session.commit()
         while True:
             linked = select(NoticeProcedureLink.notice_id).where(
                 NoticeProcedureLink.reverted_at.is_(None)
@@ -545,6 +627,15 @@ def recompute_procedure(session: Session, procedure_id: int, *, bump_version: bo
     proc.first_published_at = by_date[0].published_at
     proc.last_updated_at = max(n.published_at or n.created_at for n in notices)
     proc.status = _status(notices, proc.deadline_at)
+    relaunched = session.scalar(
+        select(ProcedureRelation.id).where(
+            ProcedureRelation.from_procedure_id == procedure_id,
+            ProcedureRelation.kind == "relaunch",
+            ProcedureRelation.removed_at.is_(None),
+        )
+    )
+    if relaunched and proc.status != "awarded":
+        proc.status = "relaunched"
     if bump_version or proc.notice_count != len(notices):
         proc.version = (proc.version or 0) + 1
     proc.notice_count = len(notices)

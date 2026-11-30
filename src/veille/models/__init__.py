@@ -10,6 +10,7 @@ from veille.models.procedures import (
     Organization,
     Procedure,
     ProcedureIdentifier,
+    ProcedureRelation,
     ProcedureSource,
 )
 from veille.models.reference import CpvCode, Department, NutsCode, Region
@@ -27,6 +28,7 @@ __all__ = [
     "Organization",
     "Procedure",
     "ProcedureIdentifier",
+    "ProcedureRelation",
     "ProcedureSource",
     "Department",
     "Job",

@@ -316,8 +316,10 @@ def test_procedure_gets_buyer_organization(db):
         assert org.siret is None and org.normalized_name == "syndicat eaux"
 
 
-def test_relaunch_goes_to_review_not_auto_link(db):
-    add(db, "boamp", notice("26-000001", deadline_at=T0 + timedelta(days=30)))
+def test_relaunch_is_a_linked_procedure_and_updates_the_first(db):
+    from veille.models import ProcedureRelation
+
+    first = add(db, "boamp", notice("26-000001", deadline_at=T0 + timedelta(days=30)))
     relaunch = add(
         db,
         "boamp",
@@ -326,7 +328,87 @@ def test_relaunch_goes_to_review_not_auto_link(db):
         ),
     )
     stats = run_dedup(db)
-    assert stats.fuzzy == 0 and stats.new == 2 and stats.review == 1
+    assert stats.fuzzy == 0 and stats.new == 2 and stats.review == 0 and stats.relaunch == 1
+    p_first, p_relaunch = procedure_of(db, first), procedure_of(db, relaunch)
+    assert p_first.id != p_relaunch.id
+    assert p_first.status == "relaunched"
+    assert p_first.version >= 2  # bumped so followers are notified
     with Session(db) as s:
-        cand = s.scalar(select(DedupCandidate))
-        assert cand.notice_id == relaunch and cand.features["possible_relaunch"] is True
+        rel = s.scalar(select(ProcedureRelation))
+        assert (rel.from_procedure_id, rel.to_procedure_id, rel.kind) == (
+            p_first.id,
+            p_relaunch.id,
+            "relaunch",
+        )
+        assert rel.features["possible_relaunch"] is True
+
+
+def test_call_after_an_award_is_a_renewal(db):
+    from veille.models import ProcedureRelation
+
+    add(db, "boamp", notice("26-000001", procedure_identifier="cf-r"))
+    add(
+        db,
+        "boamp",
+        notice(
+            "26-000002",
+            procedure_identifier="cf-r",
+            notice_type="award",
+            published_at=T0 + timedelta(days=60),
+        ),
+    )
+    later = add(db, "boamp", notice("26-000300", published_at=T0 + timedelta(days=300)))
+    run_dedup(db)
+    with Session(db) as s:
+        rel = s.scalar(select(ProcedureRelation))
+        assert rel.kind == "renewal" and rel.to_procedure_id == procedure_of(db, later).id
+    assert procedure_of(db, later).status == "open"
+
+
+def test_call_soon_after_an_award_is_a_relaunch_of_unsuccessful_lots(db):
+    from veille.models import ProcedureRelation
+
+    first = add(db, "boamp", notice("26-000001", procedure_identifier="cf-p"))
+    add(
+        db,
+        "boamp",
+        notice(
+            "26-000002",
+            procedure_identifier="cf-p",
+            notice_type="award",
+            published_at=T0 + timedelta(days=20),
+        ),
+    )
+    add(db, "boamp", notice("26-000040", published_at=T0 + timedelta(days=40)))
+    run_dedup(db)
+    with Session(db) as s:
+        rel = s.scalar(select(ProcedureRelation))
+        assert rel.kind == "relaunch" and rel.features["gap_days"] == 40
+    assert procedure_of(db, first).status == "awarded"  # partially awarded: status kept
+
+
+def test_pending_relaunch_candidates_are_converted(db):
+    from veille.models import ProcedureRelation
+
+    a = add(db, "boamp", notice("26-000001"))
+    b = add(
+        db,
+        "boamp",
+        notice("26-000060", published_at=T0 + timedelta(days=60), title="Autre objet sans rapport"),
+    )
+    run_dedup(db)
+    with Session(db) as s:  # a candidate stored by the previous version of the rule
+        s.add(
+            DedupCandidate(
+                notice_id=b,
+                procedure_id=procedure_of(db, a).id,
+                score=0.8,
+                features={"possible_relaunch": True},
+            )
+        )
+        s.commit()
+    assert run_dedup(db).relaunch == 1
+    with Session(db) as s:
+        assert s.scalar(select(DedupCandidate.status)) == "converted_to_relation"
+        assert s.scalar(select(ProcedureRelation.kind)) == "relaunch"
+    assert run_dedup(db).relaunch == 0

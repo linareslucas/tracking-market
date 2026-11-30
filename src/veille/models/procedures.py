@@ -210,3 +210,32 @@ class Lot(TimestampMixin, Base):
     source_notice_id: Mapped[int | None] = mapped_column(
         ForeignKey("notices.id", ondelete="SET NULL")
     )
+
+
+class ProcedureRelation(Base):
+    """Link between two procedures: a relaunch (new call after an unsuccessful/closed one) or a
+    renewal (same need called again after an award). Traced and removable."""
+
+    __tablename__ = "procedure_relations"
+    __table_args__ = (
+        UniqueConstraint(
+            "from_procedure_id", "to_procedure_id", "kind", name="uq_procedure_relations_pair"
+        ),
+        Index("ix_procedure_relations_to", "to_procedure_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    from_procedure_id: Mapped[int] = mapped_column(
+        ForeignKey("procedures.id", ondelete="CASCADE"), nullable=False
+    )
+    to_procedure_id: Mapped[int] = mapped_column(
+        ForeignKey("procedures.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(Text, nullable=False)  # 'relaunch' | 'renewal'
+    method: Mapped[str] = mapped_column(Text, nullable=False, default="auto")
+    score: Mapped[float | None] = mapped_column(REAL)
+    features: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now()"), nullable=False
+    )
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
