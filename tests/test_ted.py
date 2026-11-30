@@ -49,7 +49,7 @@ def test_contract_notice_french_buyer():
     assert n.deadline_at == datetime(2027, 1, 12, 11, 0, tzinfo=UTC)
     assert n.contract_nature == ["supplies"]
     assert n.contract_nature_additional == ["services"]
-    assert decide_scope(n).rule == "additional_nature_services"
+    assert decide_scope(n).excluded_reason == "nature_supplies_with_additional_services"
     assert n.language == "fr"
 
 

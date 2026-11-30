@@ -82,6 +82,16 @@ def dedup(recompute: bool = False) -> None:
     typer.echo(run_dedup(get_engine()).__dict__)
 
 
+@app.command()
+def rescope() -> None:
+    """Re-apply the current 'services' scope rule to stored notices, then link new ones."""
+    from veille.pipeline.dedup import run_dedup
+    from veille.pipeline.rescope import rescope as do_rescope
+
+    typer.echo(do_rescope(get_engine()))
+    typer.echo(run_dedup(get_engine()).__dict__)
+
+
 @app.command("dedup-report")
 def dedup_report(out: str = "docs/reports", per_method: int = 25) -> None:
     """Write a CSV sample of merges and review candidates for manual validation."""

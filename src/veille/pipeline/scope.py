@@ -1,8 +1,9 @@
 """The 'services only' scope filter (spec §1).
 
 A notice is in scope if its main nature is services, OR at least one lot is services, OR its main
-CPV is in divisions 50–98. A secondary (additional) services nature is also kept, under its own
-rule, so its weight can be audited and the rule switched off if it proves too noisy.
+CPV is in divisions 50–98. A secondary (additional) services nature alone does NOT bring a notice
+into scope (decision of 2026-11-30: e.g. supplies + maintenance are not wanted); such notices
+get their own excluded_reason so the volume stays auditable.
 
 Out-of-scope notices are kept in the database but flagged with an `excluded_reason`, so the
 filter can be audited (spec §8) and changed without re-fetching. Notices with no nature and no
@@ -36,13 +37,14 @@ def decide_scope(notice: NormalizedNotice) -> ScopeDecision:
         return ScopeDecision(True, None, "nature_services")
     if any((lot.nature or "").lower() == SERVICES for lot in notice.lots):
         return ScopeDecision(True, None, "lot_services")
-    if SERVICES in {n.lower() for n in notice.contract_nature_additional}:
-        return ScopeDecision(True, None, "additional_nature_services")
     division = cpv_division(notice.cpv_main)
     if division is not None and 50 <= division <= 98:
         return ScopeDecision(True, None, "cpv_services_division")
     if not natures and division is None:
         return ScopeDecision(True, None, "unknown_kept")
     if natures:
-        return ScopeDecision(False, "nature_" + "_".join(sorted(natures)), "excluded")
+        reason = "nature_" + "_".join(sorted(natures))
+        if SERVICES in {n.lower() for n in notice.contract_nature_additional}:
+            reason += "_with_additional_services"
+        return ScopeDecision(False, reason, "excluded")
     return ScopeDecision(False, "cpv_out_of_range", "excluded")

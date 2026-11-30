@@ -40,15 +40,25 @@ def make(**kw) -> NormalizedNotice:
         ({"cpv_main": "98000000"}, True, None, "cpv_services_division"),
         ({"cpv_main": "49000000"}, False, "cpv_out_of_range", "excluded"),
         ({}, True, None, "unknown_kept"),
+        (  # supplies + secondary services but a services CPV: kept by the CPV rule
+            {
+                "contract_nature": ["supplies"],
+                "contract_nature_additional": ["services"],
+                "cpv_main": "50313000",
+            },
+            True,
+            None,
+            "cpv_services_division",
+        ),
         (
             {
                 "contract_nature": ["supplies"],
                 "contract_nature_additional": ["services"],
                 "cpv_main": "30195200",
             },
-            True,
-            None,
-            "additional_nature_services",
+            False,
+            "nature_supplies_with_additional_services",
+            "excluded",
         ),
     ],
 )
