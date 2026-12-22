@@ -19,6 +19,7 @@ dependencies = [
     "pgvector>=0.3",
     "xmltodict>=1.0.4",
     "duckdb>=2.0.1",
+    "argon2-cffi>=25.1.0",
 ]
 
 [dependency-groups]
@@ -52,3 +53,6 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 [tool.ruff.lint.per-file-ignores]
 "migrations/versions/*" = ["E501"]
 "tests/test_scope.py" = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Cookie", "fastapi.Query", "fastapi.Header", "fastapi.Body"]

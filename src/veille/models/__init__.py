@@ -1,5 +1,6 @@
 """SQLAlchemy ORM models. See docs/SCHEMA.md for the full target schema."""
 
+from veille.models.app import User, UserSession
 from veille.models.awards import Award, DecpContract
 from veille.models.base import Base
 from veille.models.ingestion import ConnectorRun, ConnectorState, Job, Notice, RawDocument
@@ -36,4 +37,6 @@ __all__ = [
     "NutsCode",
     "RawDocument",
     "Region",
+    "User",
+    "UserSession",
 ]

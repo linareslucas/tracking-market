@@ -141,6 +141,81 @@ def stats(markdown: bool = True) -> None:
     typer.echo(format_markdown(report) if markdown else json.dumps(report, default=str, indent=1))
 
 
+users_app = typer.Typer(help="Application users")
+app.add_typer(users_app, name="users")
+
+
+def _read_password(generate: bool) -> tuple[str, bool]:
+    import secrets
+
+    if generate:
+        return secrets.token_urlsafe(15), True
+    password = typer.prompt(
+        "Mot de passe (12 caractères min.)", hide_input=True, confirmation_prompt=True
+    )
+    return password, False
+
+
+@users_app.command("add")
+def users_add(
+    email: str,
+    name: str = typer.Option(..., help="Prénom Nom"),
+    admin: bool = typer.Option(False, help="Administrator"),
+    generate_password: bool = typer.Option(False, help="Generate and print a password"),
+) -> None:
+    """Create a user (password prompted, or generated with --generate-password)."""
+    from sqlalchemy.orm import Session
+
+    from veille.auth import hash_password
+    from veille.models import User
+
+    password, generated = _read_password(generate_password)
+    with Session(get_engine()) as s:
+        s.add(
+            User(
+                email=email.strip(),
+                name=name,
+                is_admin=admin,
+                password_hash=hash_password(password),
+            )
+        )
+        s.commit()
+    typer.echo(f"user created: {email}" + (f"\npassword: {password}" if generated else ""))
+
+
+@users_app.command("passwd")
+def users_passwd(email: str, generate_password: bool = False) -> None:
+    """Change a password and log the user out everywhere."""
+    from sqlalchemy import func, select
+    from sqlalchemy.orm import Session
+
+    from veille.auth import hash_password, revoke_all_sessions
+    from veille.models import User
+
+    password, generated = _read_password(generate_password)
+    with Session(get_engine()) as s:
+        user = s.scalar(select(User).where(func.lower(User.email) == email.lower()))
+        if user is None:
+            raise typer.BadParameter(f"unknown user {email}")
+        user.password_hash = hash_password(password)
+        revoke_all_sessions(s, user.id)
+        s.commit()
+    typer.echo("password changed" + (f": {password}" if generated else ""))
+
+
+@users_app.command("list")
+def users_list() -> None:
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+
+    from veille.models import User
+
+    with Session(get_engine()) as s:
+        for u in s.scalars(select(User).order_by(User.id)):
+            flags = ("admin " if u.is_admin else "") + ("" if u.is_active else "disabled")
+            typer.echo(f"{u.id}\t{u.email}\t{u.name}\t{flags}")
+
+
 refs_app = typer.Typer(help="Reference data (CPV, NUTS, départements)")
 app.add_typer(refs_app, name="refs")
 

@@ -13,6 +13,8 @@ TEST_DB_URL = os.environ.get(
 )
 FIXTURES = Path(__file__).parent / "fixtures"
 TABLES = [
+    "user_sessions",
+    "users",
     "dedup_candidates",
     "notice_procedure_links",
     "procedure_identifiers",
@@ -70,3 +72,51 @@ def store(tmp_path):
     from veille.storage import RawStore
 
     return RawStore(tmp_path / "raw")
+
+
+@pytest.fixture
+def client(db):
+    """FastAPI test client bound to the test database."""
+    from fastapi.testclient import TestClient
+
+    from veille.api.auth_routes import throttle
+    from veille.db import get_engine
+
+    get_engine.cache_clear()
+    throttle._failures.clear()
+    from veille.api.main import app
+
+    with TestClient(app, headers={"X-Requested-With": "veille"}) as c:
+        yield c
+
+
+@pytest.fixture
+def make_user(db):
+    from sqlalchemy.orm import Session
+
+    from veille.auth import hash_password
+    from veille.models import User
+
+    def _make(email="alice@example.org", password="correct horse battery", **kw):
+        with Session(db) as s:
+            user = User(
+                email=email,
+                name=kw.pop("name", "Alice"),
+                password_hash=hash_password(password),
+                **kw,
+            )
+            s.add(user)
+            s.commit()
+            return user.id
+
+    return _make
+
+
+@pytest.fixture
+def logged_in(client, make_user):
+    make_user()
+    r = client.post(
+        "/api/auth/login", json={"email": "alice@example.org", "password": "correct horse battery"}
+    )
+    assert r.status_code == 200
+    return client
