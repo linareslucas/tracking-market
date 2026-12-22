@@ -716,3 +716,15 @@ def recompute_all(engine: Engine) -> int:
                 session.commit()
         session.commit()
     return len(ids)
+
+
+def close_expired(engine: Engine) -> int:
+    """Nightly: procedures still 'open' after their deadline become 'closed' (the status is
+    otherwise only recomputed when a new notice arrives)."""
+    with engine.begin() as conn:
+        return conn.execute(
+            text(
+                "UPDATE procedures SET status = 'closed', updated_at = now() "
+                "WHERE status = 'open' AND deadline_at < now() AND merged_into_id IS NULL"
+            )
+        ).rowcount

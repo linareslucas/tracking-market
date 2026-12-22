@@ -1,0 +1,52 @@
+import { FormEvent, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { api, Me } from "../api";
+
+export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const me = await api<Me>("/api/auth/login", { method: "POST", body: { email, password } });
+      onLogin(me);
+      const next = params.get("suite");
+      navigate(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="login panel">
+      <h1>Veille marchés publics</h1>
+      <p className="muted">Connectez-vous avec votre compte d'équipe.</p>
+      <form onSubmit={submit}>
+        <label htmlFor="email">E-mail</label>
+        <input id="email" type="email" autoComplete="username" value={email}
+               onChange={(e) => setEmail(e.target.value)} required style={{ width: "100%" }} autoFocus />
+        <label htmlFor="password">Mot de passe</label>
+        <input id="password" type="password" autoComplete="current-password" value={password}
+               onChange={(e) => setPassword(e.target.value)} required style={{ width: "100%" }} />
+        {error && <div className="error">{error}</div>}
+        <div style={{ marginTop: 14 }}>
+          <button className="primary" type="submit" disabled={busy}>
+            {busy ? "Connexion…" : "Se connecter"}
+          </button>
+        </div>
+      </form>
+      <p className="small faint" style={{ marginTop: 16 }}>
+        Mot de passe oublié : demandez à l'administrateur de le réinitialiser.
+      </p>
+    </div>
+  );
+}

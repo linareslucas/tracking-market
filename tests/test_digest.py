@@ -251,3 +251,7 @@ def test_smtp_sender_end_to_end(db, world):
     assert env.rcpt_tos == ["alice@example.org"] and env.mail_from == "veille@example.org"
     parsed = message_from_bytes(env.content, policy=email_policy.default)
     assert str(parsed["Subject"]) == "Veille du mardi 22 décembre 2026 : 3 nouveaux avis"
+
+
+def test_zero_amount_is_not_published():
+    assert money(0) == "montant non publié"

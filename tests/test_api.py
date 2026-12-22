@@ -17,3 +17,15 @@ def test_connectors(logged_in, db, store):
     assert dummy["last_run"]["status"] == "partial"
     assert dummy["notices"] == 3
     assert dummy["cursor"] == {"next_index": 4}
+
+
+def test_referentials(logged_in, db):
+    from veille.referentials.load import load_referentials
+
+    load_referentials(db)
+    hits = logged_in.get("/api/referentials/cpv?q=publicite marketing").json()
+    assert hits[0] == {"code": "79340000", "label": "Services de publicité et de marketing"}
+    assert logged_in.get("/api/referentials/cpv?q=7934").json()[0]["code"] == "79340000"
+    z = logged_in.get("/api/referentials/zones").json()
+    assert {"code": "53", "name": "Bretagne"} in z["regions"]
+    assert len(z["departments"]) == 107

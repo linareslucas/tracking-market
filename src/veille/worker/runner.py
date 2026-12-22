@@ -130,6 +130,12 @@ def run_one(engine: Engine, settings: Settings, worker_id: str) -> bool:
     return True
 
 
+def _close_expired(engine: Engine) -> None:
+    from veille.pipeline.dedup import close_expired
+
+    log.info("procedures.closed_expired", count=close_expired(engine))
+
+
 def build_scheduler(engine: Engine, settings: Settings) -> BackgroundScheduler:
     scheduler = BackgroundScheduler(timezone=settings.timezone)
     for name in settings.enabled_connector_list:
@@ -164,6 +170,15 @@ def build_scheduler(engine: Engine, settings: Settings) -> BackgroundScheduler:
         id="matching_before_digest",
         replace_existing=True,
         misfire_grace_time=1800,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        _close_expired,
+        CronTrigger.from_crontab("20 0 * * *", timezone=settings.timezone),
+        args=[engine],
+        id="close_expired",
+        replace_existing=True,
+        misfire_grace_time=7200,
         coalesce=True,
     )
     # Connector health check, once a day after the morning collections (spec §8).

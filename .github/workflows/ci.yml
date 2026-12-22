@@ -29,6 +29,22 @@ jobs:
       - run: uv run ruff format --check src tests migrations
       - run: uv run pytest --cov=veille --cov-report=term-missing
 
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -b --noEmit
+      - run: npx vite build
+
   docker:
     runs-on: ubuntu-latest
     steps:

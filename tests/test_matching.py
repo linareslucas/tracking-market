@@ -254,3 +254,29 @@ def test_communication_does_not_match_commune(db, make_user):
             )
         )
     assert titles == {"Plan de communications"}
+
+
+def test_open_procedure_with_passed_deadline_is_not_selected(db, make_user):
+    from veille.pipeline.dedup import close_expired
+
+    add(
+        db,
+        "boamp",
+        notice(
+            "26-7",
+            title="Communication passée",
+            cpv_main="79340000",
+            deadline_at=datetime.now(UTC) + timedelta(days=5),
+        ),
+    )
+    run_dedup(db)
+    with Session(db) as s:  # simulate time passing: deadline now in the past, status still open
+        p = s.scalar(select(Procedure))
+        p.deadline_at = datetime.now(UTC) - timedelta(days=1)
+        s.commit()
+    sid = search(db, make_user, filters={"cpv": ["79340000"]})
+    run_matching(db)
+    assert matched(db, sid) == set()
+    assert close_expired(db) == 1
+    with Session(db) as s:
+        assert s.scalar(select(Procedure.status)) == "closed"

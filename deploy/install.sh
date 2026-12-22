@@ -7,8 +7,8 @@
 # Optional variables:
 #   DOMAIN            (default: tracking-market.agence-indivisible.fr)
 #   SSH_PORT          (default: 22) port kept open in the firewall — check it before running!
-#   BASIC_AUTH_USER   (default: equipe) login of the temporary site-wide password
-#   BASIC_AUTH_PASSWORD (default: generated and printed once)
+#   ADMIN_EMAIL       e-mail of the first administrator account (created if no user exists)
+#   ADMIN_NAME        (default: Administrateur) their display name
 #   APP_DIR           (default: /opt/veille)
 set -euo pipefail
 
@@ -17,7 +17,7 @@ SSH_PORT="${SSH_PORT:-22}"
 APP_DIR="${APP_DIR:-/opt/veille}"
 APP_USER="veille"
 BACKUP_DIR="/var/backups/veille"
-BASIC_AUTH_USER="${BASIC_AUTH_USER:-equipe}"
+ADMIN_NAME="${ADMIN_NAME:-Administrateur}"
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE=(docker compose -f docker-compose.yml -f docker-compose.prod.yml)
 
@@ -65,6 +65,7 @@ log "Application files -> $APP_DIR"
 mkdir -p "$APP_DIR"
 rsync -a --delete \
   --exclude ".env" --exclude "deploy/auth.caddy" --exclude ".git" --exclude ".venv" \
+  --exclude "web/node_modules" --exclude "web/dist" \
   --exclude "/data/" "$SRC_DIR/" "$APP_DIR/"
 
 if [ ! -f "$APP_DIR/.env" ]; then
@@ -114,23 +115,11 @@ RCLONE_CONFIG_OVH_SECRET_ACCESS_KEY=
 EOF
 fi
 
-if [ ! -f "$APP_DIR/deploy/auth.caddy" ]; then
-  log "Temporary site-wide password (until the application login of phase 2)"
-  GENERATED=""
-  if [ -z "${BASIC_AUTH_PASSWORD:-}" ]; then
-    BASIC_AUTH_PASSWORD="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-20)"
-    GENERATED=1
-  fi
-  HASH="$(docker run --rm caddy:2.8 caddy hash-password --plaintext "$BASIC_AUTH_PASSWORD")"
-  printf 'basic_auth {\n\t%s %s\n}\n' "$BASIC_AUTH_USER" "$HASH" > "$APP_DIR/deploy/auth.caddy"
-  if [ -n "$GENERATED" ]; then
-    echo "  login: $BASIC_AUTH_USER"
-    echo "  password: $BASIC_AUTH_PASSWORD   <- write it down, it is not stored in clear"
-  fi
-fi
+# The temporary site-wide password of the first version is replaced by application accounts.
+rm -f "$APP_DIR/deploy/auth.caddy"
 
 chown -R "$APP_USER:$APP_USER" "$APP_DIR"
-chmod 600 "$APP_DIR/.env" "$APP_DIR/deploy/auth.caddy"
+chmod 600 "$APP_DIR/.env"
 chmod +x "$APP_DIR"/deploy/*.sh
 
 log "Firewall: SSH ($SSH_PORT), HTTP, HTTPS only"
@@ -181,8 +170,23 @@ EOF
 
 log "Build and start the stack"
 cd "$APP_DIR"
-sudo -u "$APP_USER" "${COMPOSE[@]}" up -d --build
+sudo -u "$APP_USER" "${COMPOSE[@]}" up -d --build --wait
 sudo -u "$APP_USER" "${COMPOSE[@]}" ps
+
+USER_COUNT="$(sudo -u "$APP_USER" "${COMPOSE[@]}" exec -T api veille users list | wc -l)"
+if [ "$USER_COUNT" -eq 0 ]; then
+  if [ -z "${ADMIN_EMAIL:-}" ] && [ -t 0 ]; then
+    read -r -p "E-mail of the first administrator account: " ADMIN_EMAIL
+  fi
+  if [ -n "${ADMIN_EMAIL:-}" ]; then
+    log "First administrator account (write the password down)"
+    sudo -u "$APP_USER" "${COMPOSE[@]}" exec -T api \
+      veille users add "$ADMIN_EMAIL" --name "$ADMIN_NAME" --admin --generate-password
+  else
+    echo "  No account yet: create one with"
+    echo "  cd $APP_DIR && sudo -u $APP_USER docker compose -f docker-compose.yml -f docker-compose.prod.yml exec api veille users add EMAIL --name 'Prénom Nom' --admin --generate-password"
+  fi
+fi
 
 log "Done"
 cat <<EOF

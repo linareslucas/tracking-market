@@ -7,3 +7,5 @@ data
 tests
 docs
 .env
+web/node_modules
+web/dist

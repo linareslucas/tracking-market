@@ -101,3 +101,10 @@ def test_iso_datetime_naive_is_paris():
     assert parse_iso_datetime("2026-12-14T11:00:00+00:00") == datetime(
         2026, 12, 14, 11, 0, tzinfo=UTC
     )
+
+
+def test_clean_text_strips_control_characters():
+    assert clean_text("mise en \x9cuvre\x07 du plan") == "mise en œuvre du plan"
+    assert clean_text("l\x92acheteur \x96 lot 1 \x80") == "l’acheteur – lot 1 €"
+    assert clean_text("a\x81b") == "ab"  # undefined in cp1252: dropped
+    assert clean_text("ligne 1\nligne 2\tfin") == "ligne 1\nligne 2 fin"

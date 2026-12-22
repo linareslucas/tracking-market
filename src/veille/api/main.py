@@ -75,3 +75,32 @@ def dashboard_view(db: Session = Depends(get_db), _: User = Depends(current_user
     from veille.pipeline.health import dashboard
 
     return dashboard(db)
+
+
+@app.get("/api/referentials/cpv")
+def cpv_lookup(q: str = "", limit: int = 20, _: User = Depends(current_user)):
+    """CPV codes by code prefix or French label words (search editor autocomplete)."""
+    from veille.parsers.common import normalize_org_name
+    from veille.referentials import cpv_codes
+
+    q = q.strip()
+    if not q:
+        return []
+    codes = cpv_codes().values()
+    if q.isdigit():
+        hits = [c for c in codes if c.code.startswith(q)]
+    else:
+        words = normalize_org_name(q).split()
+        hits = [c for c in codes if all(w in normalize_org_name(c.label_fr) for w in words)]
+        hits.sort(key=lambda c: (len(c.code.rstrip("0")), c.code))
+    return [{"code": c.code, "label": c.label_fr} for c in hits[: max(1, min(limit, 50))]]
+
+
+@app.get("/api/referentials/zones")
+def zones(db: Session = Depends(get_db), _: User = Depends(current_user)):
+    regions = db.execute(text("SELECT code, name FROM regions ORDER BY name")).all()
+    deps = db.execute(text("SELECT code, name, region_code FROM departments ORDER BY code")).all()
+    return {
+        "regions": [{"code": c, "name": n} for c, n in regions],
+        "departments": [{"code": c, "name": n, "region_code": r} for c, n, r in deps],
+    }

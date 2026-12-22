@@ -44,7 +44,10 @@ services:
 
   caddy:
     <<: *logging
-    image: caddy:2.8
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    image: veille-web:latest
     restart: unless-stopped
     ports:
       - "80:80"
@@ -54,8 +57,6 @@ services:
       DOMAIN: ${DOMAIN:-tracking-market.agence-indivisible.fr}
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL must be set in .env}
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./deploy/auth.caddy:/etc/caddy/auth.caddy:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

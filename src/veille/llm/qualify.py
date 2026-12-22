@@ -301,6 +301,7 @@ def pending_matches(
             SearchMatch.still_matches.is_(True),
             SavedSearch.active.is_(True),
             Procedure.status.in_(("open", "planned")),
+            or_(Procedure.deadline_at.is_(None), Procedure.deadline_at > func.now()),
             or_(
                 SearchMatch.qualified_at.is_(None),
                 SearchMatch.qualified_procedure_version != Procedure.version,

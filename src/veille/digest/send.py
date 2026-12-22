@@ -47,7 +47,7 @@ _env = Environment(
 
 
 def money(value: Any) -> str:
-    if value is None:
+    if value is None or Decimal(value) <= 0:
         return "montant non publié"
     amount = Decimal(value)
     if amount >= 1_000_000:
