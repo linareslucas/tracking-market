@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from veille.api.auth_routes import router as auth_router
 from veille.api.deps import csrf_guard, current_user, get_db
+from veille.api.explore_routes import router as explore_router
 from veille.api.procedure_routes import router as procedure_router
 from veille.api.search_routes import router as search_router
 from veille.config import get_settings
@@ -19,7 +20,7 @@ from veille.models import ConnectorRun, ConnectorState, Notice, User
 settings = get_settings()
 configure_logging(settings.log_level, settings.log_json)
 app = FastAPI(
-    title="Veille marchés publics",
+    title="Tracking Market",
     version="0.2.0",
     dependencies=[Depends(csrf_guard)],
     # The interactive API docs expose the whole surface: only outside production.
@@ -30,6 +31,7 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(search_router)
 app.include_router(procedure_router)
+app.include_router(explore_router)
 
 
 @app.get("/health")

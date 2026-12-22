@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_security: str = "starttls"  # starttls | ssl | none
     mail_from: str = ""
-    mail_from_name: str = "Veille marchés publics"
+    mail_from_name: str = "Tracking Market"
 
     # Digest: lists matches scored at least this much first; others are only counted.
     digest_min_score: int = 40
