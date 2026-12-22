@@ -31,7 +31,7 @@ def csrf_guard(request: Request) -> None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "missing X-Requested-With header")
 
 
-def current_user(
+def session_user(
     db: Session = Depends(get_db),
     token: str | None = Cookie(default=None, alias=SESSION_COOKIE),
 ) -> User:
@@ -41,7 +41,15 @@ def current_user(
     return user
 
 
+def current_user(user: User = Depends(session_user)) -> User:
+    """A logged-in user who has chosen their own password. With a temporary one, only the
+    routes using `session_user` (who am I, change password) are open."""
+    if user.must_change_password:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "choisissez d'abord votre mot de passe")
+    return user
+
+
 def admin_user(user: User = Depends(current_user)) -> User:
     if not user.is_admin:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "admin only")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "réservé aux administrateurs")
     return user

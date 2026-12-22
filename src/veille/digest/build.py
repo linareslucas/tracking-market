@@ -12,11 +12,13 @@ Sections:
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from veille.models import (
+    DailyPick,
     DigestSent,
     Favorite,
     Notice,
@@ -27,7 +29,9 @@ from veille.models import (
     SearchMatch,
     User,
 )
+from veille.pipeline.matching import search_has_topic
 
+PARIS = ZoneInfo("Europe/Paris")
 FOLLOWED_STATUSES = ("to_study", "go")
 NOTICE_TYPE_LABELS = {
     "corrigendum": "Rectificatif",
@@ -74,6 +78,7 @@ class Digest:
     searches: list[SearchSection]
     followups: list[DigestItem]
     deadlines: list[DigestItem]
+    picks: list[DigestItem] = field(default_factory=list)
 
     @property
     def new_count(self) -> int:
@@ -87,6 +92,7 @@ class Digest:
         return {
             "new": {s.search_id: [i.procedure_id for i in s.items] for s in self.searches},
             "low_score": {s.search_id: s.low_score_count for s in self.searches},
+            "picks": [i.procedure_id for i in self.picks],
             "followups": [i.procedure_id for i in self.followups],
             "deadlines": [i.procedure_id for i in self.deadlines],
         }
@@ -127,11 +133,29 @@ def visible_searches(session: Session, user: User) -> list[SavedSearch]:
             select(SavedSearch)
             .where(
                 SavedSearch.active.is_(True),
+                # Without a topic it lists every open procedure: noise in an e-mail.
+                search_has_topic(),
                 or_(SavedSearch.owner_id == user.id, SavedSearch.shared.is_(True)),
             )
             .order_by(SavedSearch.name)
         )
     )
+
+
+def todays_picks(session: Session, now: datetime) -> list[DigestItem]:
+    """Sélection du jour of the current Paris day."""
+    rows = session.execute(
+        select(DailyPick, Procedure)
+        .join(Procedure, Procedure.id == DailyPick.procedure_id)
+        .where(DailyPick.day == now.astimezone(PARIS).date())
+        .order_by(DailyPick.rank)
+    ).all()
+    out = []
+    for pick, p in rows:
+        item = _item(p)
+        item.score, item.why, item.red_flags = pick.score, pick.why, list(pick.watch)
+        out.append(item)
+    return out
 
 
 def build_digest(
@@ -233,4 +257,4 @@ def build_digest(
         ):
             deadlines.append(_item(p))
 
-    return Digest(user, since, sections, followups, deadlines)
+    return Digest(user, since, sections, followups, deadlines, todays_picks(session, now))

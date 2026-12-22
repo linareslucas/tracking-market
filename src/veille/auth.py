@@ -39,6 +39,30 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+# Characters that cannot be mistaken for one another when copied from an e-mail.
+_TEMP_ALPHABET = "abcdefghjkmnpqrstuvwxyzACDEFGHJKLMNPQRTUVWXYZ2346789"
+TEMP_PASSWORD_TTL = timedelta(days=7)
+
+
+class TemporaryPasswordExpired(Exception):
+    pass
+
+
+def set_temporary_password(user: User) -> str:
+    """Give the user a random password, valid 7 days and only to choose their own."""
+    password = "-".join("".join(secrets.choice(_TEMP_ALPHABET) for _ in range(5)) for _ in range(4))
+    user.password_hash = hash_password(password)
+    user.must_change_password = True
+    user.temp_password_expires_at = datetime.now(UTC) + TEMP_PASSWORD_TTL
+    return password
+
+
+def set_own_password(user: User, password: str) -> None:
+    user.password_hash = hash_password(password)
+    user.must_change_password = False
+    user.temp_password_expires_at = None
+
+
 def authenticate(session: Session, email: str, password: str) -> User | None:
     user = session.scalar(select(User).where(func.lower(User.email) == email.strip().lower()))
     if user is None or not user.is_active:
@@ -46,6 +70,9 @@ def authenticate(session: Session, email: str, password: str) -> User | None:
         return None
     if not verify_password(user.password_hash, password):
         return None
+    expires = user.temp_password_expires_at
+    if user.must_change_password and expires and expires < datetime.now(UTC):
+        raise TemporaryPasswordExpired
     if _hasher.check_needs_rehash(user.password_hash):
         user.password_hash = _hasher.hash(password)
     user.last_login_at = datetime.now(UTC)

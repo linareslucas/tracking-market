@@ -6,17 +6,18 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from veille.api.deps import current_user, get_db
+from veille.api.deps import current_user, get_db, session_user
 from veille.auth import (
     MIN_PASSWORD_LENGTH,
     SESSION_COOKIE,
     SESSION_TTL,
     LoginThrottle,
+    TemporaryPasswordExpired,
     authenticate,
     create_session,
-    hash_password,
     revoke_all_sessions,
     revoke_session,
+    set_own_password,
     verify_password,
 )
 from veille.config import get_settings
@@ -37,6 +38,7 @@ def user_out(user: User) -> dict[str, Any]:
         "email": user.email,
         "name": user.name,
         "is_admin": user.is_admin,
+        "must_change_password": user.must_change_password,
         "digest_enabled": user.digest_enabled,
         "digest_days": user.digest_days,
         "digest_hour": user.digest_hour,
@@ -53,7 +55,13 @@ def login(
         raise HTTPException(
             status.HTTP_429_TOO_MANY_REQUESTS, "trop de tentatives, réessayez plus tard"
         )
-    user = authenticate(db, body.email, body.password)
+    try:
+        user = authenticate(db, body.email, body.password)
+    except TemporaryPasswordExpired:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "ce mot de passe temporaire a expiré : demandez une nouvelle invitation",
+        ) from None
     if user is None:
         throttle.failure(*keys)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "e-mail ou mot de passe incorrect")
@@ -82,7 +90,7 @@ def logout(
 
 
 @router.get("/me")
-def me(user: User = Depends(current_user)) -> dict[str, Any]:
+def me(user: User = Depends(session_user)) -> dict[str, Any]:
     return user_out(user)
 
 
@@ -119,12 +127,16 @@ def put_password(
     request: Request,
     response: Response,
     db: Session = Depends(get_db),
-    user: User = Depends(current_user),
+    user: User = Depends(session_user),
 ) -> None:
     user = db.merge(user)
     if not verify_password(user.password_hash, body.current_password):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "mot de passe actuel incorrect")
-    user.password_hash = hash_password(body.new_password)
+    if body.new_password == body.current_password:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "choisissez un mot de passe différent"
+        )
+    set_own_password(user, body.new_password)
     # Log out every other session, keep this one working with a fresh token.
     revoke_all_sessions(db, user.id)
     token = create_session(

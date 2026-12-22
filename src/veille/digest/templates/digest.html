@@ -17,6 +17,25 @@
   <p style="margin:0;color:#3c4a63;">{{ intro }}</p>
 </td></tr>
 
+{% if digest.picks %}
+<tr><td style="padding:16px 20px 0 20px;">
+  <div style="background:#15436d;border-radius:14px;padding:16px 18px;color:#e6ebfb;">
+    <h2 style="font-size:17px;margin:0 0 2px 0;color:#ffffff;">La sélection du jour</h2>
+    <div style="font-size:13px;">Les marchés que l'agence est le mieux placée pour gagner, selon l'IA.</div>
+    {% for item in digest.picks %}
+    <div style="background:#ffffff;color:#3c4a63;border-radius:10px;padding:12px 14px;margin-top:10px;">
+      <a href="{{ link(item) }}" style="font-weight:600;color:#495dc5;text-decoration:none;font-size:15px;">{{ item.title }}</a>
+      <span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:10px;font-size:12px;font-weight:600;background:{{ score_bg(item.score) }};color:#15436d;">{{ item.score }} %</span>
+      <div style="font-size:13px;margin-top:2px;">{{ item.buyer or "Acheteur non précisé" }} · {{ money(item.estimated_value) }} · date limite {{ when(item.deadline_at) }}</div>
+      <div style="font-size:13px;margin-top:6px;">{{ item.why }}</div>
+      {% if item.red_flags %}<div style="font-size:12px;color:#9a3412;margin-top:4px;">⚠ {{ item.red_flags|join(" · ") }}</div>{% endif %}
+    </div>
+    {% endfor %}
+    <div style="margin-top:12px;font-size:14px;"><a href="{{ picks_url }}" style="color:#ffffff;font-weight:600;">Voir la sélection dans l'application →</a></div>
+  </div>
+</td></tr>
+{% endif %}
+
 {% for section in digest.searches %}
 <tr><td style="padding:16px 20px 0 20px;">
   <h2 style="font-size:16px;margin:0 0 8px 0;border-bottom:2px solid #15436d;padding-bottom:4px;">
@@ -28,7 +47,7 @@
   {% for item in section.items %}
   <div style="padding:10px 0;border-bottom:1px solid #e6e8f2;">
     <a href="{{ link(item) }}" style="font-weight:600;color:#495dc5;text-decoration:none;font-size:15px;">{{ item.title }}</a>
-    {% if item.score is not none %}<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:10px;font-size:12px;font-weight:600;background:{{ score_bg(item.score) }};color:#15436d;">{{ item.score }}/100</span>{% endif %}
+    {% if item.score is not none %}<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:10px;font-size:12px;font-weight:600;background:{{ score_bg(item.score) }};color:#15436d;">{{ item.score }} %</span>{% endif %}
     <div style="font-size:13px;color:#3c4a63;margin-top:2px;">
       {{ item.buyer or "Acheteur non précisé" }}{% if item.departments %} · {{ item.departments|join(", ") }}{% endif %}
       · {{ money(item.estimated_value) }} · date limite {{ when(item.deadline_at) }}

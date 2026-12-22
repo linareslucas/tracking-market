@@ -2,7 +2,10 @@
 
 from veille.models.app import (
     PROCEDURE_STATUSES,
+    AgencyDocument,
+    AgencyFit,
     Comment,
+    DailyPick,
     DigestSent,
     Favorite,
     LlmUsage,
@@ -32,7 +35,10 @@ from veille.models.reference import CpvCode, Department, NutsCode, Region
 
 __all__ = [
     "PROCEDURE_STATUSES",
+    "AgencyDocument",
+    "AgencyFit",
     "Comment",
+    "DailyPick",
     "DigestSent",
     "Favorite",
     "ProcedureRead",

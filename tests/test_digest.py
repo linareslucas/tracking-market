@@ -120,7 +120,7 @@ def test_html_escapes_third_party_text_and_has_links(db, world):
     assert subject == "Veille du mardi 22 décembre 2026 : 3 nouveaux avis"
     assert "<script>x</script>" not in html and "&lt;script&gt;" in html
     assert f"https://veille.example.org/procedures/{world['good']}" in html
-    assert "Bonjour Lucas," in html and "90/100" in html and "Pourquoi" in html
+    assert "Bonjour Lucas," in html and "90 %" in html and "Pourquoi" in html
     assert "1 autre résultat jugé peu pertinent" in html
     assert "Dates limites dans les 7 jours · 1" in html
     assert "Campagne de communication <script>x</script>" in text  # plain text is not HTML

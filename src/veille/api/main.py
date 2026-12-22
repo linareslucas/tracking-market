@@ -10,8 +10,10 @@ from sqlalchemy.orm import Session
 from veille.api.auth_routes import router as auth_router
 from veille.api.deps import csrf_guard, current_user, get_db
 from veille.api.explore_routes import router as explore_router
+from veille.api.picks_routes import router as picks_router
 from veille.api.procedure_routes import router as procedure_router
 from veille.api.search_routes import router as search_router
+from veille.api.user_routes import router as user_router
 from veille.config import get_settings
 from veille.db import get_engine
 from veille.logging import configure_logging
@@ -32,6 +34,8 @@ app.include_router(auth_router)
 app.include_router(search_router)
 app.include_router(procedure_router)
 app.include_router(explore_router)
+app.include_router(picks_router)
+app.include_router(user_router)
 
 
 @app.get("/health")

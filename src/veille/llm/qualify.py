@@ -32,6 +32,7 @@ from veille.models import (
     SavedSearch,
     SearchMatch,
 )
+from veille.pipeline.matching import search_has_topic
 from veille.referentials import cpv_codes
 
 log = get_logger(__name__)
@@ -122,25 +123,33 @@ class QualificationError(RuntimeError):
 Qualifier = Callable[[list[dict[str, Any]], str], tuple[Qualification, CallUsage]]
 
 
-class AnthropicQualifier:
-    def __init__(self, settings: Settings | None = None):
+class AnthropicJson:
+    """One Messages call constrained to a JSON schema. Returns (JSON text, usage)."""
+
+    def __init__(self, settings: Settings | None = None, timeout: float = 90.0):
         import anthropic
 
         self.settings = settings or get_settings()
-        self.client = anthropic.Anthropic(max_retries=3, timeout=90.0)
+        self.client = anthropic.Anthropic(max_retries=3, timeout=timeout)
 
-    def __call__(
-        self, system: list[dict[str, Any]], user_text: str
-    ) -> tuple[Qualification, CallUsage]:
+    def complete(
+        self,
+        system: list[dict[str, Any]],
+        user_text: str,
+        schema: dict[str, Any],
+        *,
+        max_tokens: int,
+        effort: str,
+    ) -> tuple[str, CallUsage]:
         s = self.settings
         response = self.client.messages.create(
             model=s.llm_model,
-            max_tokens=2000,
+            max_tokens=max_tokens,
             system=system,
             messages=[{"role": "user", "content": user_text}],
             output_config={
-                "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA},
-                "effort": s.llm_effort,
+                "format": {"type": "json_schema", "schema": schema},
+                "effort": effort,
             },
         )
         u = response.usage
@@ -158,6 +167,16 @@ class AnthropicQualifier:
         text = next((b.text for b in response.content if b.type == "text"), None)
         if text is None:
             raise QualificationError("no text block in response")
+        return text, usage
+
+
+class AnthropicQualifier(AnthropicJson):
+    def __call__(
+        self, system: list[dict[str, Any]], user_text: str
+    ) -> tuple[Qualification, CallUsage]:
+        text, usage = self.complete(
+            system, user_text, OUTPUT_SCHEMA, max_tokens=2000, effort=self.settings.llm_effort
+        )
         return Qualification.model_validate_json(text), usage
 
 
@@ -262,11 +281,11 @@ def spent_today(session: Session) -> Decimal:
     ) or Decimal(0)
 
 
-def record_usage(session: Session, usage: CallUsage) -> None:
+def record_usage(session: Session, usage: CallUsage, purpose: str = PURPOSE) -> None:
     stmt = pg_insert(LlmUsage).values(
         day=paris_today(),
         model=usage.model,
-        purpose=PURPOSE,
+        purpose=purpose,
         calls=1,
         input_tokens=usage.input_tokens,
         output_tokens=usage.output_tokens,
@@ -300,6 +319,8 @@ def pending_matches(
         .where(
             SearchMatch.still_matches.is_(True),
             SavedSearch.active.is_(True),
+            # Without any topic a search returns every open procedure: not worth paying for.
+            search_has_topic(),
             Procedure.status.in_(("open", "planned")),
             or_(Procedure.deadline_at.is_(None), Procedure.deadline_at > func.now()),
             or_(

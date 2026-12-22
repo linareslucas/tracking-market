@@ -85,6 +85,19 @@ def handle_qualify(engine: Engine, settings: Settings, payload: dict[str, Any]) 
     from veille.llm.qualify import run_qualification
 
     run_qualification(engine, settings=settings)
+    queue.enqueue(engine, "picks", {})
+
+
+def handle_picks(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.llm.picks import run_picks
+
+    run_picks(engine, settings=settings)
+
+
+def handle_agency_refresh(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.pipeline.agency import refresh_agency_site
+
+    refresh_agency_site(engine, settings=settings)
 
 
 def handle_sirene(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
@@ -108,6 +121,8 @@ HANDLERS: dict[str, Callable[[Engine, Settings, dict[str, Any]], None]] = {
     "decp": handle_decp,
     "matching": handle_matching,
     "qualify": handle_qualify,
+    "picks": handle_picks,
+    "agency_refresh": handle_agency_refresh,
     "digest": handle_digest,
     "alerts": handle_alerts,
 }
@@ -177,6 +192,16 @@ def build_scheduler(engine: Engine, settings: Settings) -> BackgroundScheduler:
         CronTrigger.from_crontab("20 0 * * *", timezone=settings.timezone),
         args=[engine],
         id="close_expired",
+        replace_existing=True,
+        misfire_grace_time=7200,
+        coalesce=True,
+    )
+    # The agency's site changes rarely: read again once a week.
+    scheduler.add_job(
+        queue.enqueue,
+        CronTrigger.from_crontab("0 4 * * sun", timezone=settings.timezone),
+        args=[engine, "agency_refresh", {}],
+        id="agency_refresh",
         replace_existing=True,
         misfire_grace_time=7200,
         coalesce=True,

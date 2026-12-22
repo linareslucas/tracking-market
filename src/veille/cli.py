@@ -98,6 +98,25 @@ def qualify(limit: int = 300) -> None:
     typer.echo(run_qualification(get_engine(), limit=limit))
 
 
+@app.command("agency-refresh")
+def agency_refresh() -> None:
+    """Read the agency's own site again (projects, skills) for the "sélection du jour"."""
+    from veille.pipeline.agency import refresh_agency_site
+
+    typer.echo(refresh_agency_site(get_engine()))
+
+
+@app.command()
+def picks(
+    limit: int = typer.Option(1500, help="Rate at most this many new procedures"),
+    force: bool = typer.Option(False, help="Choose again, even if today's choice exists"),
+) -> None:
+    """Choose today's three best procedures for the agency (needs ANTHROPIC_API_KEY)."""
+    from veille.llm.picks import run_picks
+
+    typer.echo(run_picks(get_engine(), limit=limit, force=force))
+
+
 @app.command()
 def digest(
     user: str = typer.Option("", help="E-mail of one user: send now regardless of schedule"),
@@ -255,7 +274,7 @@ def users_passwd(email: str, generate_password: bool = False) -> None:
     """Change a password and log the user out everywhere."""
     from sqlalchemy.orm import Session
 
-    from veille.auth import hash_password, revoke_all_sessions
+    from veille.auth import revoke_all_sessions, set_own_password
 
     with Session(get_engine()) as s:
         if _find_user(s, email) is None:
@@ -265,7 +284,7 @@ def users_passwd(email: str, generate_password: bool = False) -> None:
     password, generated = _read_password(generate_password)
     with Session(get_engine()) as s:
         user = _find_user(s, email)
-        user.password_hash = hash_password(password)
+        set_own_password(user, password)
         revoke_all_sessions(s, user.id)
         s.commit()
     typer.echo("password changed" + (f": {password}" if generated else ""))

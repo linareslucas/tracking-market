@@ -20,7 +20,7 @@ from decimal import Decimal
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import Engine, select, text, true
+from sqlalchemy import Engine, func, or_, select, text, true
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -310,3 +310,19 @@ def preview(session: Session, filters: dict, keywords: dict, limit: int = 50) ->
         text(sql + " ORDER BY p.deadline_at NULLS LAST LIMIT :lim"), {**params, "lim": limit}
     ).all()
     return [r.id for r in rows]
+
+
+def search_has_topic():
+    """SQL condition: the saved search has a keyword, a CPV code or a target buyer (same rule
+    as `hasTopic` in the web app). Without one it matches every open procedure."""
+    return or_(
+        *(
+            func.jsonb_array_length(func.coalesce(col[key], text("'[]'::jsonb"))) > 0
+            for col, key in (
+                (SavedSearch.keywords, "any"),
+                (SavedSearch.keywords, "all"),
+                (SavedSearch.filters, "cpv"),
+                (SavedSearch.filters, "buyers_include"),
+            )
+        )
+    )

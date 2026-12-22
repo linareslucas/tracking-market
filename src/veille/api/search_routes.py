@@ -7,12 +7,13 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, aliased
 
 from veille.api.deps import current_user, get_db
 from veille.models import (
+    AgencyFit,
     Favorite,
     MatchFeedback,
     Procedure,
@@ -251,6 +252,46 @@ def search_matches(
     total = db.scalar(select(func.count()).select_from(q.order_by(None).subquery()))
     rows = db.execute(q.limit(limit).offset(offset)).all()
     return {"total": total, "items": [_feed_item(r) for r in rows]}
+
+
+@router.get("/{search_id}/featured")
+def featured_match(
+    search_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)
+) -> dict[str, Any]:
+    """À la une: the result that suits both the search and the agency best (AI ratings)."""
+    _get(db, user, search_id)
+    q = _feed_query(
+        db,
+        user,
+        search_id,
+        sort="score",
+        include_gone=False,
+        unread_only=False,
+        min_score=50,
+        hide_no_go=True,
+    )
+    row = db.execute(
+        q.add_columns(AgencyFit.fit, AgencyFit.reason)
+        .outerjoin(AgencyFit, AgencyFit.procedure_id == Procedure.id)
+        .where(
+            Procedure.status == "open",
+            or_(
+                Procedure.deadline_at.is_(None),
+                Procedure.deadline_at > func.now() + text("interval '2 days'"),
+            ),
+        )
+        .order_by(None)
+        .order_by(
+            (SearchMatch.score + func.coalesce(AgencyFit.fit, 0)).desc(),
+            SearchMatch.score.desc(),
+            Procedure.id,
+        )
+        .limit(1)
+    ).first()
+    if row is None:
+        return {"item": None}
+    *base, fit, reason = row
+    return {"item": {**_feed_item(base), "fit": fit, "fit_reason": reason}}
 
 
 CSV_COLUMNS = [

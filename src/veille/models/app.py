@@ -43,6 +43,12 @@ class User(TimestampMixin, Base):
     )
     digest_hour: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default="7")
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set by an invitation: the temporary password only gives access to the "choose your
+    # password" step, and stops working after `temp_password_expires_at`.
+    must_change_password: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    temp_password_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class UserSession(Base):
@@ -255,3 +261,65 @@ class DigestSent(Base):
     status: Mapped[str] = mapped_column(Text, nullable=False)  # sent | failed
     items: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     error: Mapped[str | None] = mapped_column(Text)
+
+
+class AgencyDocument(Base):
+    """A page of the agency's own site (project, expertise, team…): what the AI knows of it."""
+
+    __tablename__ = "agency_documents"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    url: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)  # project | page
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    client: Mapped[str | None] = mapped_column(Text)
+    year: Mapped[str | None] = mapped_column(Text)
+    facts: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class AgencyFit(Base):
+    """AI triage of one open procedure against the agency's profile (cached per version)."""
+
+    __tablename__ = "agency_fit"
+
+    procedure_id: Mapped[int] = mapped_column(
+        ForeignKey("procedures.id", ondelete="CASCADE"), primary_key=True
+    )
+    fit: Mapped[int] = mapped_column(SmallInteger, nullable=False, index=True)
+    reason: Mapped[str | None] = mapped_column(Text)
+    procedure_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    model: Mapped[str] = mapped_column(Text, nullable=False)  # model/prompt version
+    scored_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class DailyPick(Base):
+    """Sélection du jour: the procedures the agency is best placed to win, chosen once a day."""
+
+    __tablename__ = "daily_picks"
+    __table_args__ = (
+        UniqueConstraint("day", "rank", name="uq_daily_picks_rank"),
+        UniqueConstraint("day", "procedure_id", name="uq_daily_picks_procedure"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    rank: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    procedure_id: Mapped[int] = mapped_column(
+        ForeignKey("procedures.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    score: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    why: Mapped[str] = mapped_column(Text, nullable=False)
+    strengths: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    watch: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    # Past work the AI relies on: [{"label": …, "url": … or null}], resolved from known ids.
+    evidence: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
+    model: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

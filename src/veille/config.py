@@ -53,6 +53,14 @@ class Settings(BaseSettings):
     # Long descriptions are cut (explicitly marked) to bound the cost of one call.
     llm_max_description_chars: int = 12000
 
+    # The agency itself: its site (projects, skills) and its SIREN (contracts won, from DECP)
+    # are what the AI compares the open procedures with ("sélection du jour").
+    agency_name: str = "Indivisible"
+    agency_site_url: str = "https://dev.agence-indivisible.fr"
+    agency_siren: str = "839042611"
+    # The daily choice compares a dozen files in one call: worth more thinking than a triage.
+    llm_picks_effort: str = "high"
+
     @property
     def enabled_connector_list(self) -> list[str]:
         return [c.strip() for c in self.enabled_connectors.split(",") if c.strip()]

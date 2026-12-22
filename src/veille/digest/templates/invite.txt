@@ -1,0 +1,9 @@
+Bonjour {{ first_name }},
+
+{{ invited_by }} vous donne accès à Tracking Market, l'outil de veille des marchés publics de l'agence.
+
+Adresse : {{ login_url }}
+E-mail : {{ email }}
+Mot de passe temporaire : {{ password }}
+
+Ce mot de passe est valable {{ days }} jours. À la première connexion, vous choisirez le vôtre.
