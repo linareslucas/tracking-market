@@ -1,6 +1,7 @@
 # CLAUDE.md
 
 Daily monitoring tool for French (then EU) **public service contracts** for a 2–3 person team.
+Deploying on the shared VPS: `docs/DEPLOY-VPS-NGINX.md`.
 Full brief: `docs/SPEC.md` (French, authoritative). Source analysis: `docs/ANALYSIS.md`.
 Target schema: `docs/SCHEMA.md`.
 
