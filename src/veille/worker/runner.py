@@ -63,6 +63,15 @@ def handle_matching(engine: Engine, settings: Settings, payload: dict[str, Any])
     queue.enqueue(engine, "qualify", {})
 
 
+def handle_digest(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.digest.send import send_digests
+
+    if not settings.smtp_host or not settings.mail_from:
+        log.warning("digest.skipped", reason="SMTP not configured")
+        return
+    send_digests(engine, settings=settings)
+
+
 def handle_qualify(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
     from veille.llm.qualify import run_qualification
 
@@ -90,6 +99,7 @@ HANDLERS: dict[str, Callable[[Engine, Settings, dict[str, Any]], None]] = {
     "decp": handle_decp,
     "matching": handle_matching,
     "qualify": handle_qualify,
+    "digest": handle_digest,
 }
 
 
@@ -126,6 +136,26 @@ def build_scheduler(engine: Engine, settings: Settings) -> BackgroundScheduler:
             misfire_grace_time=3600,
             coalesce=True,
         )
+    # Digests: checked hourly; each user receives theirs at their hour (default 07:00),
+    # or at the next run if the worker was down. Qualification is refreshed just before 07:00.
+    scheduler.add_job(
+        queue.enqueue,
+        CronTrigger.from_crontab("1 * * * *", timezone=settings.timezone),
+        args=[engine, "digest", {}],
+        id="digest",
+        replace_existing=True,
+        misfire_grace_time=1800,
+        coalesce=True,
+    )
+    scheduler.add_job(
+        queue.enqueue,
+        CronTrigger.from_crontab("40 6 * * *", timezone=settings.timezone),
+        args=[engine, "matching", {}],
+        id="matching_before_digest",
+        replace_existing=True,
+        misfire_grace_time=1800,
+        coalesce=True,
+    )
     # DECP consolidated file is refreshed around 06:00 Paris.
     scheduler.add_job(
         queue.enqueue,

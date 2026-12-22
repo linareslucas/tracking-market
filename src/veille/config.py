@@ -24,6 +24,23 @@ class Settings(BaseSettings):
     # Resource caps (VPS: 4 vCPU, 7.6 GB RAM)
     duckdb_memory_limit: str = "1GB"
 
+    # Public base URL of the web app (links in e-mails)
+    public_url: str = "https://tracking-market.agence-indivisible.fr"
+
+    # Outgoing e-mail (digest, alerts). Port 587 + STARTTLS, or 465 + SSL.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    smtp_security: str = "starttls"  # starttls | ssl | none
+    mail_from: str = ""
+    mail_from_name: str = "Veille marchés publics"
+
+    # Digest: lists matches scored at least this much first; others are only counted.
+    digest_min_score: int = 40
+    # At most this many notices per search in the e-mail; the rest are linked.
+    digest_max_items: int = 15
+
     # Enabled connectors for the scheduler (comma-separated)
     enabled_connectors: str = "dummy"
 

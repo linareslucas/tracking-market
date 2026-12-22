@@ -99,6 +99,42 @@ def qualify(limit: int = 300) -> None:
 
 
 @app.command()
+def digest(
+    user: str = typer.Option("", help="E-mail of one user: send now regardless of schedule"),
+    preview: str = typer.Option("", help="Write the HTML to this file instead of sending"),
+) -> None:
+    """Send the digests due now (or one user's digest, or an HTML preview)."""
+    from datetime import UTC, datetime
+
+    from sqlalchemy import func, select
+    from sqlalchemy.orm import Session
+
+    from veille.digest.build import build_digest
+    from veille.digest.send import render, send_digests
+    from veille.models import User
+
+    s = get_settings()
+    uid = None
+    if user:
+        with Session(get_engine()) as db:
+            uid = db.scalar(select(User.id).where(func.lower(User.email) == user.lower()))
+        if uid is None:
+            raise typer.BadParameter(f"unknown user {user}")
+    if preview:
+        if uid is None:
+            raise typer.BadParameter("--preview needs --user")
+        now = datetime.now(UTC)
+        with Session(get_engine()) as db:
+            d = build_digest(db, db.get(User, uid), now, s.digest_min_score, s.digest_max_items)
+            subject, html, _ = render(d, s, now)
+        with open(preview, "w", encoding="utf-8") as fh:
+            fh.write(html)
+        typer.echo(f"{subject}\npreview written to {preview} (nothing sent)")
+        return
+    typer.echo(send_digests(get_engine(), only_user_id=uid, settings=s))
+
+
+@app.command()
 def rescope() -> None:
     """Re-apply the current 'services' scope rule to stored notices, then link new ones."""
     from veille.pipeline.dedup import run_dedup

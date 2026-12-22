@@ -91,6 +91,17 @@ VEILLE_LLM_MODEL=claude-haiku-5-5
 VEILLE_LLM_DAILY_BUDGET_USD=1
 ANTHROPIC_API_KEY=
 
+# E-mail (daily digest). OVH: ssl0.ovh.net port 587 starttls (or 465 ssl).
+# Brevo: smtp-relay.brevo.com port 587 starttls. See docs/DEPLOY.md.
+VEILLE_PUBLIC_URL=https://${DOMAIN}
+VEILLE_SMTP_HOST=
+VEILLE_SMTP_PORT=587
+VEILLE_SMTP_SECURITY=starttls
+VEILLE_SMTP_USER=
+VEILLE_SMTP_PASSWORD=
+VEILLE_MAIL_FROM=
+VEILLE_MAIL_FROM_NAME=Veille marchés publics
+
 # Off-site backups (OVH Object Storage, S3-compatible). Leave BACKUP_S3_REMOTE empty to keep
 # backups local only. See docs/DEPLOY.md.
 BACKUP_S3_REMOTE=

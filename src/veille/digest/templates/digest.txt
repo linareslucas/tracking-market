@@ -1,0 +1,29 @@
+Veille marchés publics · {{ date_label }}
+
+Bonjour {{ first_name }},
+{{ intro }}
+{% for section in digest.searches %}
+
+{% set total = section.items|length + section.more_count %}== {{ section.name }} · {{ total }} nouveau{{ "x" if total > 1 else "" }} ==
+{% for item in section.items %}
+- {{ item.title }}{% if item.score is not none %} [{{ item.score }}/100]{% endif %}
+  {{ item.buyer or "Acheteur non précisé" }} · {{ money(item.estimated_value) }} · date limite {{ when(item.deadline_at) }}
+{% if item.why %}  Pourquoi : {{ item.why }}
+{% endif %}{% if item.red_flags or item.flags %}  Attention : {{ (item.red_flags + item.flags)|join(" · ") }}
+{% endif %}  {{ link(item) }}
+{% endfor %}{% if section.more_count %}+ {{ section.more_count }} autres : {{ search_link(section) }}
+{% endif %}{% if section.low_score_count %}+ {{ section.low_score_count }} résultat(s) jugé(s) peu pertinent(s) : {{ search_link(section) }}
+{% endif %}{% endfor %}
+{% if digest.followups %}
+
+== Suivi ==
+{% for item in digest.followups %}- {{ item.title }} : {{ item.events|join(" · ") }}
+  {{ link(item) }}
+{% endfor %}{% endif %}{% if digest.deadlines %}
+
+== Dates limites dans les 7 jours ==
+{% for item in digest.deadlines %}- {{ when(item.deadline_at) }} : {{ item.title }} ({{ item.buyer or "acheteur non précisé" }})
+{% endfor %}{% endif %}
+
+Application : {{ app_url }}
+Sources : BOAMP (DILA), TED, DECP — licences ouvertes. Résumés et scores générés par IA, à vérifier.

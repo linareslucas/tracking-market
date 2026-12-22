@@ -1,8 +1,14 @@
 """SQLAlchemy ORM models. See docs/SCHEMA.md for the full target schema."""
 
 from veille.models.app import (
+    PROCEDURE_STATUSES,
+    Comment,
+    DigestSent,
+    Favorite,
     LlmUsage,
     MatchFeedback,
+    ProcedureRead,
+    ProcedureState,
     SavedSearch,
     SearchMatch,
     Synonym,
@@ -25,6 +31,12 @@ from veille.models.procedures import (
 from veille.models.reference import CpvCode, Department, NutsCode, Region
 
 __all__ = [
+    "PROCEDURE_STATUSES",
+    "Comment",
+    "DigestSent",
+    "Favorite",
+    "ProcedureRead",
+    "ProcedureState",
     "Award",
     "Base",
     "ConnectorRun",

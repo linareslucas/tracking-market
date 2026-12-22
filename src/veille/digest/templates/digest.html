@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f4f2;color:#1f2328;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.45;">
+<div style="display:none;max-height:0;overflow:hidden;">{{ preheader }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f2;">
+<tr><td align="center" style="padding:16px 8px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#ffffff;border-radius:8px;">
+<tr><td style="padding:20px 20px 8px 20px;">
+  <div style="font-size:13px;color:#6b6f76;">Veille marchés publics · {{ date_label }}</div>
+  <h1 style="font-size:20px;margin:6px 0 4px 0;">Bonjour {{ first_name }},</h1>
+  <p style="margin:0;color:#3d4148;">{{ intro }}</p>
+</td></tr>
+
+{% for section in digest.searches %}
+<tr><td style="padding:16px 20px 0 20px;">
+  <h2 style="font-size:16px;margin:0 0 8px 0;border-bottom:2px solid #1f2328;padding-bottom:4px;">
+    {% set total = section.items|length + section.more_count %}{{ section.name }} · {{ total }} nouveau{{ "x" if total > 1 else "" }}
+  </h2>
+  {% if not section.items %}
+  <p style="margin:0 0 8px 0;color:#6b6f76;">Aucun nouvel avis pertinent.</p>
+  {% endif %}
+  {% for item in section.items %}
+  <div style="padding:10px 0;border-bottom:1px solid #e6e6e3;">
+    <a href="{{ link(item) }}" style="font-weight:600;color:#0b57d0;text-decoration:none;font-size:15px;">{{ item.title }}</a>
+    {% if item.score is not none %}<span style="display:inline-block;margin-left:6px;padding:1px 6px;border-radius:10px;font-size:12px;font-weight:600;background:{{ score_bg(item.score) }};color:#1f2328;">{{ item.score }}/100</span>{% endif %}
+    <div style="font-size:13px;color:#3d4148;margin-top:2px;">
+      {{ item.buyer or "Acheteur non précisé" }}{% if item.departments %} · {{ item.departments|join(", ") }}{% endif %}
+      · {{ money(item.estimated_value) }} · date limite {{ when(item.deadline_at) }}
+    </div>
+    {% if item.summary %}<div style="font-size:13px;color:#3d4148;margin-top:4px;white-space:pre-line;">{{ item.summary }}</div>{% endif %}
+    {% if item.why %}<div style="font-size:13px;margin-top:4px;"><b>Pourquoi :</b> {{ item.why }}</div>{% endif %}
+    {% if item.red_flags or item.flags %}<div style="font-size:12px;color:#9a3412;margin-top:4px;">⚠ {{ (item.red_flags + item.flags)|join(" · ") }}</div>{% endif %}
+  </div>
+  {% endfor %}
+  {% if section.more_count %}
+  <p style="margin:8px 0 0 0;font-size:14px;"><a href="{{ search_link(section) }}" style="color:#0b57d0;font-weight:600;">Voir les {{ section.more_count }} autres dans l'application →</a></p>
+  {% endif %}
+  {% if section.low_score_count %}
+  <p style="margin:6px 0 0 0;font-size:13px;color:#6b6f76;">+ {{ section.low_score_count }} autre{{ "s" if section.low_score_count > 1 else "" }} résultat{{ "s" if section.low_score_count > 1 else "" }} jugé{{ "s" if section.low_score_count > 1 else "" }} peu pertinent{{ "s" if section.low_score_count > 1 else "" }} — <a href="{{ search_link(section) }}" style="color:#0b57d0;">voir dans l'application</a></p>
+  {% endif %}
+  {% if section.unqualified %}
+  <p style="margin:6px 0 0 0;font-size:12px;color:#6b6f76;">Certains avis n'ont pas encore de score IA.</p>
+  {% endif %}
+</td></tr>
+{% endfor %}
+
+{% if digest.followups %}
+<tr><td style="padding:16px 20px 0 20px;">
+  <h2 style="font-size:16px;margin:0 0 8px 0;border-bottom:2px solid #1f2328;padding-bottom:4px;">Suivi · {{ digest.followups|length }}</h2>
+  {% for item in digest.followups %}
+  <div style="padding:8px 0;border-bottom:1px solid #e6e6e3;">
+    <a href="{{ link(item) }}" style="font-weight:600;color:#0b57d0;text-decoration:none;">{{ item.title }}</a>
+    <div style="font-size:13px;color:#3d4148;">{{ item.events|join(" · ") }} — date limite {{ when(item.deadline_at) }}</div>
+  </div>
+  {% endfor %}
+</td></tr>
+{% endif %}
+
+{% if digest.deadlines %}
+<tr><td style="padding:16px 20px 0 20px;">
+  <h2 style="font-size:16px;margin:0 0 8px 0;border-bottom:2px solid #1f2328;padding-bottom:4px;">Dates limites dans les 7 jours · {{ digest.deadlines|length }}</h2>
+  {% for item in digest.deadlines %}
+  <div style="padding:6px 0;border-bottom:1px solid #e6e6e3;font-size:14px;">
+    <b>{{ when(item.deadline_at) }}</b> — <a href="{{ link(item) }}" style="color:#0b57d0;text-decoration:none;">{{ item.title }}</a>
+    <span style="color:#6b6f76;">({{ item.buyer or "acheteur non précisé" }})</span>
+  </div>
+  {% endfor %}
+</td></tr>
+{% endif %}
+
+<tr><td style="padding:20px;">
+  <a href="{{ app_url }}" style="display:inline-block;background:#1f2328;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:6px;font-weight:600;">Ouvrir l'application</a>
+  <p style="font-size:12px;color:#6b6f76;margin:16px 0 0 0;">
+    Sources : BOAMP (DILA), TED (Office des publications de l'UE), DECP — licences ouvertes.
+    Résumés et scores générés par IA : à vérifier dans l'avis d'origine.
+    Préférences d'envoi : <a href="{{ settings_url }}" style="color:#6b6f76;">dans l'application</a>.
+  </p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
