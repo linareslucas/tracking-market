@@ -29,8 +29,12 @@ class Settings(BaseSettings):
 
     # LLM (phase 2)
     llm_provider: str = "anthropic"
-    llm_model: str = "claude-sonnet-5-5"
-    llm_daily_budget_eur: float = 5.0
+    llm_model: str = "claude-haiku-5-5"
+    llm_effort: str = "low"
+    # Hard daily cap on LLM spend (the API bills in USD). 0 disables qualification.
+    llm_daily_budget_usd: float = 1.0
+    # Long descriptions are cut (explicitly marked) to bound the cost of one call.
+    llm_max_description_chars: int = 12000
 
     @property
     def enabled_connector_list(self) -> list[str]:

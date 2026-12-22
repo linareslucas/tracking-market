@@ -86,6 +86,11 @@ VEILLE_ENABLED_CONNECTORS=boamp,ted
 VEILLE_HTTP_USER_AGENT=veille-marches/0.1 (+https://${DOMAIN})
 VEILLE_DUCKDB_MEMORY_LIMIT=1GB
 
+# AI qualification (Claude Haiku). Without a key the tool works without AI scores/summaries.
+VEILLE_LLM_MODEL=claude-haiku-5-5
+VEILLE_LLM_DAILY_BUDGET_USD=1
+ANTHROPIC_API_KEY=
+
 # Off-site backups (OVH Object Storage, S3-compatible). Leave BACKUP_S3_REMOTE empty to keep
 # backups local only. See docs/DEPLOY.md.
 BACKUP_S3_REMOTE=

@@ -84,3 +84,26 @@ def test_private_search_of_another_user_is_invisible(logged_in, db, make_user, c
 
 def test_requires_login(client):
     assert client.get("/api/searches").status_code == 401
+
+
+def test_feedback(logged_in, db):
+    from sqlalchemy import select
+    from sqlalchemy.orm import Session
+
+    from veille.models import MatchFeedback
+
+    seed(db)
+    sid = logged_in.post("/api/searches", json=BODY).json()["id"]
+    pid = logged_in.get(f"/api/searches/{sid}/matches").json()["items"][0]["id"]
+    url = f"/api/searches/{sid}/matches/{pid}/feedback"
+    assert logged_in.put(url, json={"relevant": False, "note": "hors cible"}).status_code == 200
+    assert logged_in.put(url, json={"relevant": True}).status_code == 200  # upsert
+    with Session(db) as s:
+        rows = s.scalars(select(MatchFeedback)).all()
+    assert len(rows) == 1 and rows[0].relevant and rows[0].note is None
+    assert (
+        logged_in.put(
+            f"/api/searches/{sid}/matches/999999/feedback", json={"relevant": True}
+        ).status_code
+        == 404
+    )

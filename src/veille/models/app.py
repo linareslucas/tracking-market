@@ -1,16 +1,19 @@
 """Application-side tables: users and sessions (phase 2)."""
 
-from datetime import datetime
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
     CHAR,
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     SmallInteger,
     Text,
     UniqueConstraint,
@@ -130,3 +133,45 @@ class SearchMatch(Base):
     qualified_search_version: Mapped[int | None] = mapped_column(Integer)
     qualified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     qualification_error: Mapped[str | None] = mapped_column(Text)
+
+
+class MatchFeedback(Base):
+    """'Pertinent / non pertinent' button (spec §6.3), reused as few-shot examples."""
+
+    __tablename__ = "match_feedback"
+    __table_args__ = (
+        UniqueConstraint("user_id", "search_id", "procedure_id", name="uq_match_feedback_key"),
+        Index("ix_match_feedback_search", "search_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    search_id: Mapped[int] = mapped_column(
+        ForeignKey("saved_searches.id", ondelete="CASCADE"), nullable=False
+    )
+    procedure_id: Mapped[int] = mapped_column(
+        ForeignKey("procedures.id", ondelete="CASCADE"), nullable=False
+    )
+    relevant: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class LlmUsage(Base):
+    """Token usage and cost per day / model / purpose (spec §6: track and cap daily cost)."""
+
+    __tablename__ = "llm_usage"
+    __table_args__ = (UniqueConstraint("day", "model", "purpose", name="uq_llm_usage_key"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    day: Mapped[date] = mapped_column(Date, nullable=False)
+    model: Mapped[str] = mapped_column(Text, nullable=False)
+    purpose: Mapped[str] = mapped_column(Text, nullable=False)
+    calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    input_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    output_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    cache_read_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    cache_write_tokens: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    cost_usd: Mapped[Decimal] = mapped_column(Numeric(12, 6), nullable=False, default=0)

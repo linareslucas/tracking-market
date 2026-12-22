@@ -91,6 +91,14 @@ def match(search_id: list[int] = typer.Option(None, help="Only these searches"))
 
 
 @app.command()
+def qualify(limit: int = 300) -> None:
+    """AI qualification of pending matches (needs ANTHROPIC_API_KEY; capped per day)."""
+    from veille.llm.qualify import run_qualification
+
+    typer.echo(run_qualification(get_engine(), limit=limit))
+
+
+@app.command()
 def rescope() -> None:
     """Re-apply the current 'services' scope rule to stored notices, then link new ones."""
     from veille.pipeline.dedup import run_dedup

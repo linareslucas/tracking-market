@@ -13,6 +13,8 @@ TEST_DB_URL = os.environ.get(
 )
 FIXTURES = Path(__file__).parent / "fixtures"
 TABLES = [
+    "llm_usage",
+    "match_feedback",
     "search_matches",
     "saved_searches",
     "synonyms",

@@ -60,6 +60,13 @@ def handle_matching(engine: Engine, settings: Settings, payload: dict[str, Any])
     from veille.pipeline.matching import run_matching
 
     run_matching(engine)
+    queue.enqueue(engine, "qualify", {})
+
+
+def handle_qualify(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.llm.qualify import run_qualification
+
+    run_qualification(engine, settings=settings)
 
 
 def handle_sirene(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
@@ -82,6 +89,7 @@ HANDLERS: dict[str, Callable[[Engine, Settings, dict[str, Any]], None]] = {
     "sirene": handle_sirene,
     "decp": handle_decp,
     "matching": handle_matching,
+    "qualify": handle_qualify,
 }
 
 

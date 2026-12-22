@@ -20,6 +20,7 @@ dependencies = [
     "xmltodict>=1.0.4",
     "duckdb>=2.0.1",
     "argon2-cffi>=25.1.0",
+    "anthropic>=2.24.0",
 ]
 
 [dependency-groups]

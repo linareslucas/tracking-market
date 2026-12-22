@@ -4,11 +4,12 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
 from veille.api.deps import current_user, get_db
-from veille.models import Procedure, SavedSearch, SearchMatch, User
+from veille.models import MatchFeedback, Procedure, SavedSearch, SearchMatch, User
 from veille.pipeline.matching import SearchFilters, SearchKeywords, match_search, preview
 
 router = APIRouter(prefix="/api/searches", tags=["searches"])
@@ -179,3 +180,41 @@ def search_matches(
             for m, p in rows
         ]
     }
+
+
+class FeedbackIn(BaseModel):
+    relevant: bool
+    note: str | None = Field(default=None, max_length=1000)
+
+
+@router.put("/{search_id}/matches/{procedure_id}/feedback")
+def put_feedback(
+    search_id: int,
+    procedure_id: int,
+    body: FeedbackIn,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+) -> dict[str, Any]:
+    """'Pertinent / non pertinent' (spec §6.3). Reused as examples in the LLM prompt."""
+    _get(db, user, search_id)
+    exists = db.scalar(
+        select(SearchMatch.id).where(
+            SearchMatch.search_id == search_id, SearchMatch.procedure_id == procedure_id
+        )
+    )
+    if exists is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "résultat introuvable")
+    stmt = pg_insert(MatchFeedback).values(
+        user_id=user.id,
+        search_id=search_id,
+        procedure_id=procedure_id,
+        relevant=body.relevant,
+        note=body.note,
+    )
+    db.execute(
+        stmt.on_conflict_do_update(
+            constraint="uq_match_feedback_key",
+            set_={"relevant": body.relevant, "note": body.note, "created_at": func.now()},
+        )
+    )
+    return {"search_id": search_id, "procedure_id": procedure_id, **body.model_dump()}
