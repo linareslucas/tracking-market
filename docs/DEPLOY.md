@@ -122,6 +122,41 @@ cd /opt/veille && sudo -u veille docker compose -f docker-compose.yml -f docker-
 
 ### Notes de version
 
+- **22/12/2026 — phase 2 : application web, digest, IA**
+  1. Installer la mise à jour en précisant l'e-mail du premier administrateur. Le mot de passe unique provisoire disparaît : on se connecte désormais avec son compte.
+     ```bash
+     cd /root/tracking-market && ADMIN_EMAIL=vous@agence-indivisible.fr ADMIN_NAME="Prénom Nom" ./deploy/install.sh
+     ```
+     Le script affiche le mot de passe de ce compte : notez-le.
+  2. Compléter `/opt/veille/.env`. Le script ne modifie pas un `.env` existant, il faut donc ajouter ces lignes à la main, puis redémarrer avec `dc up -d` :
+     ```
+     ANTHROPIC_API_KEY=sk-ant-...
+     VEILLE_LLM_MODEL=claude-haiku-5-5
+     VEILLE_LLM_DAILY_BUDGET_USD=1
+     VEILLE_SMTP_HOST=ssl0.ovh.net
+     VEILLE_SMTP_PORT=587
+     VEILLE_SMTP_SECURITY=starttls
+     VEILLE_SMTP_USER=veille@agence-indivisible.fr
+     VEILLE_SMTP_PASSWORD=...
+     VEILLE_MAIL_FROM=veille@agence-indivisible.fr
+     ```
+     Sans clé API, l'outil fonctionne sans scores IA. Sans SMTP, il n'envoie pas de digest.
+  3. Réparer les caractères mal encodés à la source (« mise en ␦uvre » → « mise en œuvre »). Comptez une vingtaine de minutes :
+     ```bash
+     dc exec worker veille reparse boamp
+     ```
+     ```bash
+     dc exec worker veille reparse ted
+     ```
+     ```bash
+     dc exec worker veille dedup --recompute
+     ```
+  4. Créer les comptes de l'équipe (voir `docs/RUNBOOK.md`, « Comptes utilisateurs »), puis créer les recherches dans l'application.
+  5. Tester l'envoi d'un digest, sans attendre 7 h :
+     ```bash
+     dc exec worker veille digest --user vous@agence-indivisible.fr
+     ```
+
 - **30/11/2026**
   - Les marchés de fournitures assortis de services secondaires (matériel + maintenance, par exemple) sont désormais exclus. Lancer `veille rescope` une fois après la mise à jour.
   - Une consultation relancée devient une procédure à part entière, liée à la première, qui passe au statut « relancée ». Si le premier marché a été attribué au moins 6 mois avant, le lien est typé « renouvellement ».
