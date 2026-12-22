@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from veille.api.auth_routes import router as auth_router
 from veille.api.deps import csrf_guard, current_user, get_db
+from veille.api.procedure_routes import router as procedure_router
 from veille.api.search_routes import router as search_router
 from veille.config import get_settings
 from veille.db import get_engine
@@ -28,6 +29,7 @@ app = FastAPI(
 )
 app.include_router(auth_router)
 app.include_router(search_router)
+app.include_router(procedure_router)
 
 
 @app.get("/health")
@@ -66,3 +68,10 @@ def connectors(
         }
         for r in runs
     ]
+
+
+@app.get("/api/dashboard")
+def dashboard_view(db: Session = Depends(get_db), _: User = Depends(current_user)):
+    from veille.pipeline.health import dashboard
+
+    return dashboard(db)

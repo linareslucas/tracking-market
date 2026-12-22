@@ -72,6 +72,15 @@ def handle_digest(engine: Engine, settings: Settings, payload: dict[str, Any]) -
     send_digests(engine, settings=settings)
 
 
+def handle_alerts(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.pipeline.health import send_alerts
+
+    if not settings.smtp_host or not settings.mail_from:
+        log.warning("alerts.skipped", reason="SMTP not configured")
+        return
+    send_alerts(engine, settings=settings)
+
+
 def handle_qualify(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
     from veille.llm.qualify import run_qualification
 
@@ -100,6 +109,7 @@ HANDLERS: dict[str, Callable[[Engine, Settings, dict[str, Any]], None]] = {
     "matching": handle_matching,
     "qualify": handle_qualify,
     "digest": handle_digest,
+    "alerts": handle_alerts,
 }
 
 
@@ -154,6 +164,16 @@ def build_scheduler(engine: Engine, settings: Settings) -> BackgroundScheduler:
         id="matching_before_digest",
         replace_existing=True,
         misfire_grace_time=1800,
+        coalesce=True,
+    )
+    # Connector health check, once a day after the morning collections (spec §8).
+    scheduler.add_job(
+        queue.enqueue,
+        CronTrigger.from_crontab("15 12 * * *", timezone=settings.timezone),
+        args=[engine, "alerts", {}],
+        id="alerts",
+        replace_existing=True,
+        misfire_grace_time=3600,
         coalesce=True,
     )
     # DECP consolidated file is refreshed around 06:00 Paris.
