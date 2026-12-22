@@ -157,8 +157,8 @@ def build_query(
         where.append(f"p.status = ANY({q.p(filters.statuses)})")
         # A stored 'open' status is only refreshed when a notice arrives: a passed deadline
         # means the procedure is closed today, whatever the stored status says.
-        if "open" in filters.statuses and "closed" not in filters.statuses:
-            where.append("NOT (p.status = 'open' AND p.deadline_at < now())")
+        if "closed" not in filters.statuses:
+            where.append("NOT (p.status IN ('open', 'planned') AND p.deadline_at < now())")
 
     deps = set(filters.departments)
     if filters.regions:
