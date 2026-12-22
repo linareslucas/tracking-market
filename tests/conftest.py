@@ -13,6 +13,9 @@ TEST_DB_URL = os.environ.get(
 )
 FIXTURES = Path(__file__).parent / "fixtures"
 TABLES = [
+    "search_matches",
+    "saved_searches",
+    "synonyms",
     "user_sessions",
     "users",
     "dedup_candidates",

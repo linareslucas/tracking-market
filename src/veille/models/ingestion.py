@@ -68,6 +68,7 @@ class Notice(TimestampMixin, Base):
         Index("ix_notices_published_at", "published_at"),
         Index("ix_notices_procedure_identifier", "procedure_identifier"),
         Index("ix_notices_search_tsv", "search_tsv", postgresql_using="gin"),
+        Index("ix_notices_keyword_tsv", "keyword_tsv", postgresql_using="gin"),
         Index("ix_notices_cpv_main", "cpv_main"),
     )
 
@@ -119,6 +120,16 @@ class Notice(TimestampMixin, Base):
         Computed(
             "setweight(to_tsvector('french', immutable_unaccent(coalesce(title, ''))), 'A') || "
             "setweight(to_tsvector('french', immutable_unaccent(coalesce(description, ''))), 'B')",
+            persisted=True,
+        ),
+    )
+    # Unstemmed vector for saved-search keywords: French stemming maps "communication" to
+    # "commun", which also matches "commune" / "communauté". Queried with prefixes instead.
+    keyword_tsv: Mapped[Any] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "to_tsvector('simple', immutable_unaccent(lower("
+            "coalesce(title, '') || ' ' || coalesce(description, ''))))",
             persisted=True,
         ),
     )

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from veille.api.auth_routes import router as auth_router
 from veille.api.deps import csrf_guard, current_user, get_db
+from veille.api.search_routes import router as search_router
 from veille.config import get_settings
 from veille.db import get_engine
 from veille.logging import configure_logging
@@ -26,6 +27,7 @@ app = FastAPI(
     openapi_url=None if settings.env == "prod" else "/api/openapi.json",
 )
 app.include_router(auth_router)
+app.include_router(search_router)
 
 
 @app.get("/health")

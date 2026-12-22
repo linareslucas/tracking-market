@@ -52,7 +52,14 @@ def handle_dedup(engine: Engine, settings: Settings, payload: dict[str, Any]) ->
 
     run_dedup(engine)
     build_notice_awards(engine)
+    queue.enqueue(engine, "matching", {})
     queue.enqueue(engine, "sirene", {})
+
+
+def handle_matching(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
+    from veille.pipeline.matching import run_matching
+
+    run_matching(engine)
 
 
 def handle_sirene(engine: Engine, settings: Settings, payload: dict[str, Any]) -> None:
@@ -74,6 +81,7 @@ HANDLERS: dict[str, Callable[[Engine, Settings, dict[str, Any]], None]] = {
     "dedup": handle_dedup,
     "sirene": handle_sirene,
     "decp": handle_decp,
+    "matching": handle_matching,
 }
 
 

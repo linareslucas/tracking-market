@@ -83,6 +83,14 @@ def dedup(recompute: bool = False) -> None:
 
 
 @app.command()
+def match(search_id: list[int] = typer.Option(None, help="Only these searches")) -> None:
+    """Run saved-search pre-selection."""
+    from veille.pipeline.matching import run_matching
+
+    typer.echo(run_matching(get_engine(), search_id or None))
+
+
+@app.command()
 def rescope() -> None:
     """Re-apply the current 'services' scope rule to stored notices, then link new ones."""
     from veille.pipeline.dedup import run_dedup

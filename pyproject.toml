@@ -55,4 +55,4 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 "tests/test_scope.py" = ["E501"]
 
 [tool.ruff.lint.flake8-bugbear]
-extend-immutable-calls = ["fastapi.Depends", "fastapi.Cookie", "fastapi.Query", "fastapi.Header", "fastapi.Body"]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Cookie", "fastapi.Query", "fastapi.Header", "fastapi.Body", "typer.Option", "typer.Argument"]

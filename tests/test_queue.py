@@ -37,7 +37,12 @@ def test_worker_runs_dummy_connector_job(db, tmp_path):
     with Session(db) as s:
         jobs = {j.kind: j.status for j in s.query(Job)}
     # The SIRENE job would call the real API: only check that it was queued.
-    assert jobs == {"run_connector": "done", "dedup": "done", "sirene": "pending"}
+    assert jobs == {
+        "run_connector": "done",
+        "dedup": "done",
+        "matching": "pending",
+        "sirene": "pending",
+    }
 
 
 def test_close_interrupted_runs(db):
