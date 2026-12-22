@@ -1,0 +1,24 @@
+# Shared VPS behind an existing nginx (ports 80/443 and TLS are nginx's job).
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.vps.yml up -d --build
+# The web container is published on 127.0.0.1:8088 only; nginx's vhost proxies to it.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:8088:80"
+    environment: !override
+      DOMAIN: "localhost"
+      ACME_EMAIL: "unused@localhost"
+    volumes: !override
+      - ./deploy/Caddyfile.behind-nginx:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+  api:
+    # Real client IP for the login throttle: trust X-Forwarded-For from the Caddy container.
+    command: ["uvicorn", "veille.api.main:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips", "*"]
+    ports: !reset []
+
+  db:
+    # The host may already run PostgreSQL (port 5432): the database stays on the compose
+    # network only.
+    ports: !reset []
