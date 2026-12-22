@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { api, Me } from "../api";
 import { useMe } from "../App";
 import { WEEKDAYS } from "../format";
@@ -14,6 +14,10 @@ export default function SettingsPage() {
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    document.title = "Paramètres — Tracking Market";
+  }, []);
 
   const savePrefs = async (e: FormEvent) => {
     e.preventDefault();
@@ -38,19 +42,21 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="grid2">
+    <>
+    <div className="page-head"><h1>Mes <em>paramètres</em></h1><p>{me.name} · {me.email}</p></div>
+    <div className="grid2 even">
       <form className="panel" onSubmit={savePrefs}>
-        <h1>Digest quotidien</h1>
-        <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> Recevoir le digest par e-mail
+        <h2 style={{ marginTop: 0 }}>E-mail du matin</h2>
+        <label className="switch">
+          <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> <span>Recevoir les nouveaux marchés par e-mail</span>
         </label>
         <label>Jours d'envoi</label>
         <div className="row">
           {WEEKDAYS.map(([n, label]) => (
-            <label key={n} style={{ margin: 0, display: "flex", gap: 4, alignItems: "center", color: "var(--text)" }}>
+            <label key={n} className="day">
               <input type="checkbox" checked={days.includes(n)}
                      onChange={(e) => setDays(e.target.checked ? [...days, n].sort() : days.filter((d) => d !== n))} />
-              {label}
+              <span>{label}</span>
             </label>
           ))}
         </div>
@@ -65,7 +71,6 @@ export default function SettingsPage() {
 
       <form className="panel" onSubmit={savePassword}>
         <h2 style={{ marginTop: 0 }}>Mot de passe</h2>
-        <div className="small muted">{me.name} · {me.email}</div>
         <label htmlFor="cur">Mot de passe actuel</label>
         <input id="cur" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required style={{ width: "100%" }} />
         <label htmlFor="new">Nouveau mot de passe (12 caractères minimum)</label>
@@ -76,5 +81,6 @@ export default function SettingsPage() {
         {pwMsg && <div className="small" style={{ color: pwMsg.ok ? "var(--ok)" : "var(--danger)", marginTop: 8 }}>{pwMsg.text}</div>}
       </form>
     </div>
+    </>
   );
 }

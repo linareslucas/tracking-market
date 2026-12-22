@@ -1,8 +1,9 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, SavedSearch, SearchFilters, SearchKeywords } from "../api";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { api, hasTopic, SavedSearch, SearchFilters, SearchKeywords } from "../api";
+import Icon from "../components/Icon";
+import ProcedureMeta from "../components/ProcedureMeta";
 import TagInput, { Option } from "../components/TagInput";
-import { fmtDeadline, fmtMoney, PROCEDURE_STATUS_LABEL } from "../format";
 
 interface Zones {
   regions: { code: string; name: string }[];
@@ -10,7 +11,7 @@ interface Zones {
 }
 interface Preview {
   count: number;
-  sample: { id: number; title: string; buyer: string | null; deadline_at: string | null; estimated_value: string | null; status: string }[];
+  sample: { id: number; title: string; buyer: string | null; deadline_at: string | null; estimated_value: string | null; departments: string[]; status: string }[];
 }
 
 const EMPTY_FILTERS: SearchFilters = {
@@ -33,7 +34,26 @@ export default function SearchEditor() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [counting, setCounting] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [loaded, setLoaded] = useState(!searchId);
+  const [params] = useSearchParams();
 
+  // "Suivre cette recherche" on the search page: start from the words typed there.
+  useEffect(() => {
+    if (searchId) return;
+    const words = params.getAll("mot");
+    const regions = params.getAll("region");
+    if (!words.length) return;
+    setName(words.join(" ").slice(0, 200));
+    setKeywords(words.length === 1 ? { any: words, all: [], exclude: params.getAll("sans") }
+      : { any: [], all: words, exclude: params.getAll("sans") });
+    setFilters({ ...EMPTY_FILTERS, regions });
+  }, [searchId, params]);
+
+  useEffect(() => {
+    document.title = `${searchId ? "Modifier une recherche" : "Nouvelle recherche"} — Tracking Market`;
+  }, [searchId]);
   useEffect(() => {
     api<Zones>("/api/referentials/zones").then(setZones);
   }, []);
@@ -48,12 +68,14 @@ export default function SearchEditor() {
       setActive(s.active);
       setFilters({ ...EMPTY_FILTERS, ...s.filters });
       setKeywords({ ...EMPTY_KEYWORDS, ...s.keywords });
-      s.filters.cpv.forEach((code) =>
+      setLoaded(true);
+      setShowAdvanced((s.filters.cpv ?? []).length > 0 || (s.keywords.all ?? []).length > 0);
+      (s.filters.cpv ?? []).forEach((code) =>
         api<{ code: string; label: string }[]>(`/api/referentials/cpv?q=${code}&limit=1`).then(([hit]) => {
           if (hit) setCpvLabels((l) => ({ ...l, [hit.code]: hit.label }));
         }),
       );
-    });
+    }).catch((e) => setError(e.message));
   }, [searchId]);
 
   const cpvSuggest = useCallback(async (q: string): Promise<Option[]> => {
@@ -78,17 +100,21 @@ export default function SearchEditor() {
 
   const body = () => ({ name, nl_description: description || null, shared, active, filters, keywords });
 
-  const runPreview = async () => {
-    setError(null);
-    setBusy(true);
-    try {
-      setPreview(await api<Preview>("/api/searches/preview", { method: "POST", body: body() }));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const ready = hasTopic({ filters, keywords });
+
+  // Live preview: refreshed shortly after each change of the criteria.
+  useEffect(() => {
+    if (!ready || !loaded) { setPreview(null); setCounting(false); return; }
+    const ctl = new AbortController();
+    setCounting(true);
+    const t = setTimeout(() => {
+      api<Preview>("/api/searches/preview", { method: "POST", body: { name: "aperçu", filters, keywords }, signal: ctl.signal })
+        .then((r) => { setPreview(r); setError(null); setCounting(false); })
+        .catch((e) => { if (!ctl.signal.aborted) { setError(e.message); setCounting(false); } });
+    }, 450);
+    return () => { clearTimeout(t); ctl.abort(); };
+  }, [filters, keywords, ready, loaded]);
+
   const save = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -107,8 +133,12 @@ export default function SearchEditor() {
   };
   const remove = async () => {
     if (!searchId || !confirm("Supprimer définitivement cette recherche et ses résultats ?")) return;
-    await api(`/api/searches/${searchId}`, { method: "DELETE" });
-    navigate("/recherches");
+    try {
+      await api(`/api/searches/${searchId}`, { method: "DELETE" });
+      navigate("/recherches");
+    } catch (e) {
+      setError((e as Error).message);
+    }
   };
 
   const num = (v: string) => (v === "" ? null : Number(v));
@@ -118,109 +148,147 @@ export default function SearchEditor() {
     return d ? `${d.code} ${d.name}` : c;
   };
 
+  const advanced = filters.cpv.length + keywords.all.length + filters.buyers_include.length + filters.buyers_exclude.length +
+    [filters.amount_min, filters.amount_max, filters.min_days_left].filter((v) => v !== null).length;
+
   return (
-    <form onSubmit={save} className="grid2">
-      <div className="panel">
-        <h1>{searchId ? "Modifier la recherche" : "Nouvelle recherche"}</h1>
-
-        <label htmlFor="name">Nom</label>
-        <input id="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} style={{ width: "100%" }}
-               placeholder="Ex. : Communication collectivités" />
-
-        <label htmlFor="desc">Ce que vous cherchez (en langage naturel)</label>
-        <textarea id="desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000}
-                  placeholder="Ex. : stratégie de communication, création graphique et campagnes pour des collectivités ; pas d'impression seule." />
-        <div className="field-hint">Utilisé par l'IA pour noter chaque avis et expliquer pourquoi il correspond.</div>
-
-        <h2>Sujet</h2>
-        <p className="small muted" style={{ marginTop: 0 }}>
-          Un avis est retenu s'il correspond à un code CPV <b>ou</b> à un mot-clé : cela rattrape les avis mal classés.
-        </p>
-        <label>Codes CPV (un code inclut tous ses sous-codes)</label>
-        <TagInput values={filters.cpv} onChange={(cpv) => setFilters({ ...filters, cpv })} freeText={false}
-                  suggest={cpvSuggest} labelFor={(c) => (cpvLabels[c] ? `${c} ${cpvLabels[c]}` : c)}
-                  placeholder="Tapez un mot (conseil, communication…) ou un code" />
-        <label>Mots-clés (au moins un)</label>
-        <TagInput values={keywords.any} onChange={(any) => setKeywords({ ...keywords, any })}
-                  placeholder="Entrée pour ajouter ; les expressions sont cherchées telles quelles" />
-        <label>Mots-clés obligatoires (tous)</label>
-        <TagInput values={keywords.all} onChange={(all) => setKeywords({ ...keywords, all })} />
-        <label>Mots-clés à exclure</label>
-        <TagInput values={keywords.exclude} onChange={(exclude) => setKeywords({ ...keywords, exclude })}
-                  placeholder="Ex. : impression" />
-
-        <h2>Filtres</h2>
-        <label>Régions</label>
-        <TagInput values={filters.regions} onChange={(regions) => setFilters({ ...filters, regions })} freeText={false}
-                  suggest={regionSuggest} labelFor={regionName} placeholder="France entière si vide" />
-        <label>Départements</label>
-        <TagInput values={filters.departments} onChange={(departments) => setFilters({ ...filters, departments })}
-                  freeText={false} suggest={depSuggest} labelFor={depName} placeholder="Code ou nom" />
-        <div className="field-hint">Les avis sans localisation sont gardés et signalés « zone non précisée ».</div>
-        <div className="row">
-          <div>
-            <label htmlFor="amin">Montant min. (€ HT)</label>
-            <input id="amin" type="number" min={0} value={filters.amount_min ?? ""}
-                   onChange={(e) => setFilters({ ...filters, amount_min: num(e.target.value) })} />
-          </div>
-          <div>
-            <label htmlFor="amax">Montant max. (€ HT)</label>
-            <input id="amax" type="number" min={0} value={filters.amount_max ?? ""}
-                   onChange={(e) => setFilters({ ...filters, amount_max: num(e.target.value) })} />
-          </div>
-          <div>
-            <label htmlFor="days">Jours restants min.</label>
-            <input id="days" type="number" min={0} max={365} value={filters.min_days_left ?? ""}
-                   onChange={(e) => setFilters({ ...filters, min_days_left: num(e.target.value) })} />
-          </div>
-        </div>
-        <div className="field-hint">Les avis sans montant publié ne sont pas exclus par les montants.</div>
-        <label>Acheteurs à cibler (nom ou SIRET)</label>
-        <TagInput values={filters.buyers_include} onChange={(buyers_include) => setFilters({ ...filters, buyers_include })} />
-        <label>Acheteurs à exclure</label>
-        <TagInput values={filters.buyers_exclude} onChange={(buyers_exclude) => setFilters({ ...filters, buyers_exclude })} />
-
-        <h2>Options</h2>
-        <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Partagée avec l'équipe
-        </label>
-        <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> Active (incluse dans le digest)
-        </label>
-
-        {error && <div className="error">{error}</div>}
-        <div className="row" style={{ marginTop: 16 }}>
-          <button type="submit" className="primary" disabled={busy || !name}>Enregistrer</button>
-          <button type="button" onClick={runPreview} disabled={busy}>Aperçu</button>
-          <Link className="btn" to={searchId ? `/recherches/${searchId}` : "/recherches"}>Annuler</Link>
-          <span className="spacer" />
-          {searchId && <button type="button" className="danger" onClick={remove}>Supprimer</button>}
-        </div>
+    <form onSubmit={save} className="editor">
+      <div className="page-head">
+        <h1>{searchId ? <>Modifier <em>{name || "la recherche"}</em></> : <>Nouvelle <em>recherche</em></>}</h1>
+        <p>Quelques mots-clés suffisent. L'aperçu se met à jour pendant que vous écrivez.</p>
       </div>
 
-      <div className="panel">
-        <h2 style={{ marginTop: 0 }}>Aperçu</h2>
-        {!preview && <p className="muted small">Cliquez sur « Aperçu » pour voir ce que la recherche aurait remonté parmi les procédures ouvertes.</p>}
-        {preview && (
-          <>
-            <p><b>{preview.count >= 200 ? "200 ou plus" : preview.count}</b> procédure(s) ouverte(s) correspondent.
-              {preview.count >= 200 && <span className="muted"> Ajoutez des critères pour affiner.</span>}</p>
-            <table className="simple">
-              <tbody>
-                {preview.sample.map((p) => (
-                  <tr key={p.id}>
-                    <td>
-                      <Link to={`/procedures/${p.id}`} target="_blank">{p.title}</Link>
-                      <div className="small muted">
-                        {p.buyer ?? "—"} · {fmtMoney(p.estimated_value)} · {fmtDeadline(p.deadline_at)} · {PROCEDURE_STATUS_LABEL[p.status] ?? p.status}
-                      </div>
-                    </td>
-                  </tr>
+      <div className="editor-grid">
+        <div>
+          <section className="step">
+            <span className="step-n">1</span>
+            <div>
+              <h2>Que cherchez-vous ?</h2>
+              <label htmlFor="any" className="lead">Mots-clés</label>
+              <TagInput id="any" tone="plus" values={keywords.any} onChange={(any) => setKeywords({ ...keywords, any })}
+                        placeholder="design de service, parcours usager, UX…" />
+              <div className="field-hint">Entrée ou virgule pour ajouter. Un marché est retenu dès qu'il contient l'un d'eux, au singulier comme au pluriel.</div>
+              <label htmlFor="exclude" className="lead">Mots-clés à exclure</label>
+              <TagInput id="exclude" tone="minus" values={keywords.exclude} onChange={(exclude) => setKeywords({ ...keywords, exclude })}
+                        placeholder="impression, mobilier urbain…" />
+              <div className="field-hint">Un marché qui contient l'un de ces mots est écarté.</div>
+            </div>
+          </section>
+
+          <section className="step">
+            <span className="step-n">2</span>
+            <div>
+              <h2>Expliquez-le à l'IA</h2>
+              <textarea id="desc" aria-label="Description pour l'IA" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={4000}
+                        placeholder="Ex. : nous faisons du conseil et de la création pour des collectivités. Nous ne faisons ni impression seule, ni mobilier urbain." />
+              <div className="field-hint">Dites ce que vous faites et ce que vous refusez : plus c'est précis, plus les notes sont justes.</div>
+            </div>
+          </section>
+
+          <section className="step">
+            <span className="step-n">3</span>
+            <div>
+              <h2>Où ?</h2>
+              <div className="pair">
+                <div>
+                  <label htmlFor="regions" className="lead">Régions</label>
+                  <TagInput id="regions" values={filters.regions} onChange={(regions) => setFilters({ ...filters, regions })} freeText={false}
+                            suggest={regionSuggest} labelFor={regionName} placeholder="Toute la France" />
+                </div>
+                <div>
+                  <label htmlFor="deps" className="lead">Départements</label>
+                  <TagInput id="deps" values={filters.departments} onChange={(departments) => setFilters({ ...filters, departments })}
+                            freeText={false} suggest={depSuggest} labelFor={depName} placeholder="Code ou nom" />
+                </div>
+              </div>
+              <div className="field-hint">Les marchés sans lieu indiqué sont gardés et signalés.</div>
+            </div>
+          </section>
+
+          <details className="advanced" open={showAdvanced} onToggle={(e) => setShowAdvanced(e.currentTarget.open)}>
+            <summary><Icon name="settings" />Options avancées<span className="muted small">codes CPV, montant, acheteurs…</span>
+              {advanced > 0 && <span className="badge accent">{advanced}</span>}<Icon name="chevron" /></summary>
+            <label htmlFor="cpv" className="lead">Codes CPV <span className="opt">facultatif</span></label>
+            <TagInput id="cpv" values={filters.cpv} onChange={(cpv) => setFilters({ ...filters, cpv })} freeText={false}
+                      suggest={cpvSuggest} labelFor={(c) => (cpvLabels[c] ? `${c} ${cpvLabels[c]}` : c)}
+                      placeholder="Tapez un mot (conseil, communication…) ou un code" />
+            <div className="field-hint">Élargit la recherche : les marchés de ces catégories s'ajoutent à ceux trouvés par mots-clés.</div>
+            <label htmlFor="all" className="lead">Mots-clés obligatoires</label>
+            <TagInput id="all" values={keywords.all} onChange={(all) => setKeywords({ ...keywords, all })} placeholder="Tous doivent être présents" />
+            <div className="pair three">
+              <div>
+                <label htmlFor="amin" className="lead">Montant min. (€ HT)</label>
+                <input id="amin" type="number" min={0} value={filters.amount_min ?? ""} onChange={(e) => setFilters({ ...filters, amount_min: num(e.target.value) })} />
+              </div>
+              <div>
+                <label htmlFor="amax" className="lead">Montant max. (€ HT)</label>
+                <input id="amax" type="number" min={0} value={filters.amount_max ?? ""} onChange={(e) => setFilters({ ...filters, amount_max: num(e.target.value) })} />
+              </div>
+              <div>
+                <label htmlFor="days" className="lead">Jours restants min.</label>
+                <input id="days" type="number" min={0} max={365} value={filters.min_days_left ?? ""} onChange={(e) => setFilters({ ...filters, min_days_left: num(e.target.value) })} />
+              </div>
+            </div>
+            <div className="field-hint">Les marchés sans montant publié sont gardés.</div>
+            <div className="pair">
+              <div>
+                <label htmlFor="bin" className="lead">Acheteurs à cibler</label>
+                <TagInput id="bin" values={filters.buyers_include} onChange={(buyers_include) => setFilters({ ...filters, buyers_include })} placeholder="Nom ou SIRET" />
+              </div>
+              <div>
+                <label htmlFor="bex" className="lead">Acheteurs à exclure</label>
+                <TagInput id="bex" values={filters.buyers_exclude} onChange={(buyers_exclude) => setFilters({ ...filters, buyers_exclude })} placeholder="Nom ou SIRET" />
+              </div>
+            </div>
+          </details>
+
+          <section className="step">
+            <span className="step-n">4</span>
+            <div>
+              <h2>Donnez-lui un nom</h2>
+              <input id="name" aria-label="Nom de la recherche" className="wide" value={name} onChange={(e) => setName(e.target.value)} required maxLength={200}
+                     placeholder="Ex. : Design de service" />
+              <label className="switch"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+                <span>Recevoir les nouveaux marchés dans l'e-mail du matin</span></label>
+              <label className="switch"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} />
+                <span>Partager avec l'équipe</span></label>
+            </div>
+          </section>
+        </div>
+
+        <aside className="preview" aria-live="polite">
+          <h2>Aperçu</h2>
+          {!ready ? (
+            <p>Ajoutez un premier mot-clé pour voir les marchés en cours qui correspondent.</p>
+          ) : !preview ? (
+            <p>{counting ? "Recherche en cours…" : "Aperçu indisponible."}</p>
+          ) : (
+            <div className={counting ? "is-busy" : ""}>
+              <p className="big"><b>{preview.count >= 200 ? "200+" : preview.count}</b> marché{preview.count > 1 ? "s" : ""} en cours</p>
+              {preview.count >= 200 && <p>C'est beaucoup : précisez vos mots-clés ou excluez-en.</p>}
+              {preview.count === 0 && <p>Rien pour l'instant. Essayez un mot plus courant ou un synonyme.</p>}
+              <ul>
+                {preview.sample.slice(0, 8).map((p) => (
+                  <li key={p.id}>
+                    <Link to={`/procedures/${p.id}`} target="_blank">{p.title}</Link>
+                    <div className="small">{p.buyer ?? "Acheteur non précisé"}</div>
+                    <ProcedureMeta item={p} />
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </>
-        )}
+              </ul>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      <div className="savebar">
+        {error ? <span className="error" role="alert">{error}</span>
+          : !ready ? <span className="muted small">Ajoutez au moins un mot-clé pour enregistrer.</span>
+          : !name.trim() && <span className="muted small">Il ne manque que le nom.</span>}
+        <span className="spacer" />
+        {searchId && <button type="button" className="danger" aria-label="Supprimer la recherche" onClick={remove}><Icon name="trash" size={16} /><span className="hide-sm">Supprimer</span></button>}
+        <Link className="btn" to={searchId ? `/recherches/${searchId}` : "/recherches"}>Annuler</Link>
+        <button type="submit" className="primary" disabled={busy || !name.trim() || !ready || !loaded}>{busy ? "Enregistrement…" : "Enregistrer"}</button>
       </div>
     </form>
   );

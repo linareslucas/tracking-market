@@ -62,6 +62,11 @@ Out-of-scope notices are **kept** with `in_scope=false` + `excluded_reason` (`pi
 - `llm/qualify.py`: Claude Haiku (`claude-haiku-5-5`, effort low) JSON-schema output, cache key
   (procedure.version, search.version), daily USD budget (`llm_usage`), feedback few-shot.
   Skipped without ANTHROPIC_API_KEY. Tests never call the real API.
+- `pipeline/explore.py` + `api/explore_routes.py`: search engine page (`/`), free text over all
+  procedures (words required, "phrases", -exclusions; also matches the buyer name). No LLM.
+- `web/`: product name **Tracking Market**; identity taken from agence-indivisible.fr (Montserrat +
+  Instrument Serif italic, night blue/indigo/orchid, capsules). Fonts are self-hosted (CSP). Saved
+  searches are keyword-first, CPV is an advanced option, and need a topic (`hasTopic`).
 - `digest/`: Jinja2 (autoescape) HTML + text, hourly scheduler, per-user days/hour.
   `veille digest --user EMAIL --preview FILE` renders without sending.
 - Worker chain: connector -> dedup -> awards -> matching -> qualify (+ sirene); digest hourly.

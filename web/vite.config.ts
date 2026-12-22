@@ -8,5 +8,6 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": "http://localhost:8000", "/health": "http://localhost:8000" },
   },
-  build: { outDir: "dist", sourcemap: false },
+  // The production CSP refuses data: fonts, so nothing is inlined.
+  build: { assetsInlineLimit: 0, outDir: "dist", sourcemap: false },
 });

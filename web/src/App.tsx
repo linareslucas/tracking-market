@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { api, Me, setUnauthorizedHandler } from "./api";
+import Icon, { IconName } from "./components/Icon";
+import Logo from "./components/Logo";
+import ExplorePage from "./pages/Explore";
 import LoginPage from "./pages/Login";
 import SearchesPage from "./pages/Searches";
 import SearchEditor from "./pages/SearchEditor";
@@ -58,6 +61,13 @@ export default function App() {
   );
 }
 
+const NAV: [string, IconName, string, string][] = [
+  ["/", "search", "Explorer", "Explorer"],
+  ["/recherches", "target", "Mes recherches", "Recherches"],
+  ["/pipeline", "columns", "Pipeline", "Pipeline"],
+  ["/tableau-de-bord", "chart", "Tableau de bord", "Sources"],
+];
+
 function Shell() {
   const { me } = useMe();
   const navigate = useNavigate();
@@ -69,21 +79,24 @@ function Shell() {
   return (
     <>
       <header className="topbar">
-        <NavLink to="/" className="brand">Veille marchés</NavLink>
-        <nav>
-          <NavLink to="/recherches">Recherches</NavLink>
-          <NavLink to="/pipeline">Pipeline</NavLink>
-          <NavLink to="/tableau-de-bord">Tableau de bord</NavLink>
-          <NavLink to="/parametres">Paramètres</NavLink>
+        <Link to="/" className="brand" aria-label="Tracking Market, accueil"><Logo size={32} /></Link>
+        <nav aria-label="Navigation principale">
+          {NAV.map(([to, icon, label, short]) => (
+            <NavLink key={to} to={to} end={to === "/"}>
+              <Icon name={icon} /><span className="nav-long">{label}</span><span className="nav-short">{short}</span>
+            </NavLink>
+          ))}
         </nav>
         <div className="user">
-          <span>{me.name}</span>
-          <button onClick={logout}>Déconnexion</button>
+          <NavLink to="/parametres" title="Paramètres" aria-label={`Paramètres de ${me.name}`}>
+            <span className="avatar">{me.name.trim().charAt(0).toUpperCase()}</span>
+          </NavLink>
+          <button className="icon" onClick={logout} title="Se déconnecter" aria-label="Se déconnecter"><Icon name="logout" /></button>
         </div>
       </header>
       <main>
         <Routes>
-          <Route path="/" element={<Navigate to="/recherches" replace />} />
+          <Route path="/" element={<ExplorePage />} />
           <Route path="/recherches" element={<SearchesPage />} />
           <Route path="/recherches/nouvelle" element={<SearchEditor />} />
           <Route path="/recherches/:searchId" element={<SearchesPage />} />
@@ -95,7 +108,7 @@ function Shell() {
           <Route path="*" element={<p>Page introuvable. <NavLink to="/">Retour</NavLink></p>} />
         </Routes>
       </main>
-      <footer className="small faint" style={{ textAlign: "center", padding: "16px" }}>
+      <footer>
         Sources : BOAMP (DILA), TED (Office des publications de l'UE), DECP, SIRENE — licences ouvertes.
         Résumés et scores générés par IA, à vérifier dans l'avis d'origine. Données utilisées pour la veille
         uniquement ; aucune revente ni profilage (RGPD).

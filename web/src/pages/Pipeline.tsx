@@ -1,6 +1,7 @@
 import { DragEvent, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import Icon from "../components/Icon";
 import { daysLeft, fmtDeadline, fmtMoney, TEAM_STATUS_LABEL } from "../format";
 
 interface Card {
@@ -21,6 +22,7 @@ export default function PipelinePage() {
 
   const load = () => api<{ columns: Record<string, Card[]> }>("/api/pipeline").then((r) => setColumns(r.columns));
   useEffect(() => {
+    document.title = "Pipeline — Tracking Market";
     void load();
   }, []);
 
@@ -46,14 +48,14 @@ export default function PipelinePage() {
 
   return (
     <>
-      <div className="row" style={{ marginBottom: 10 }}>
-        <h1 style={{ margin: 0 }}>Pipeline</h1>
-        <span className="muted small">Glissez une carte pour changer son statut. Les statuts se posent aussi depuis le fil ou la fiche.</span>
+      <div className="page-head">
+        <h1>Notre <em>pipeline</em></h1>
+        <p>Glissez une carte pour changer son statut. Les statuts se posent aussi depuis une recherche ou une fiche.</p>
       </div>
-      {empty && <div className="panel muted">Aucune procédure suivie pour l'instant : passez un avis en « À étudier » ou « Go » depuis le fil.</div>}
+      {empty && <div className="panel muted">Aucune procédure suivie pour l'instant : passez un avis en « À étudier » ou « Go » depuis vos recherches.</div>}
       <div className="kanban">
         {COLUMNS.map((col) => (
-          <div key={col} className={`column ${over === col ? "drop" : ""}`}
+          <div key={col} className={`column column-${col} ${over === col ? "drop" : ""}`}
                onDragOver={(e) => { e.preventDefault(); setOver(col); }}
                onDragLeave={() => setOver(null)} onDrop={(e) => onDrop(e, col)}>
             <h3><span>{TEAM_STATUS_LABEL[col]}</span><span className="badge">{columns[col]?.length ?? 0}</span></h3>
@@ -67,7 +69,7 @@ export default function PipelinePage() {
                   <div className="small" style={d !== null && d >= 0 && d <= 7 ? { color: "var(--danger)" } : undefined}>
                     {fmtDeadline(card.deadline_at)} · {fmtMoney(card.estimated_value)}
                   </div>
-                  {card.assignee && <div className="small">👤 {card.assignee}</div>}
+                  {card.assignee && <div className="small"><Icon name="user" size={13} /> {card.assignee}</div>}
                 </div>
               );
             })}

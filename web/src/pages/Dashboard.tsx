@@ -38,6 +38,7 @@ export default function DashboardPage() {
   const [d, setD] = useState<Dash | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    document.title = "Tableau de bord — Tracking Market";
     api<Dash>("/api/dashboard").then(setD).catch((e) => setError(e.message));
   }, []);
   if (error) return <div className="error">{error}</div>;
@@ -50,19 +51,19 @@ export default function DashboardPage() {
 
   return (
     <>
-      <h1>Tableau de bord</h1>
+      <div className="page-head"><h1>Santé des <em>sources</em></h1><p>Ce que l'outil collecte, ce qu'il écarte et ce que coûte l'IA.</p></div>
       {alerts.length > 0 ? (
         <div className="notice-box" style={{ marginBottom: 12 }}>
           <b>À vérifier :</b>
           <ul style={{ margin: "4px 0 0 18px", padding: 0 }}>{alerts.map((a) => <li key={a}>{a}</li>)}</ul>
         </div>
       ) : (
-        <div className="panel small" style={{ marginBottom: 12, color: "var(--ok)" }}>✓ Tous les connecteurs fonctionnent normalement.</div>
+        <div className="ok-box">✓ Tous les connecteurs fonctionnent normalement.</div>
       )}
 
       <div className="panel">
         <h2 style={{ marginTop: 0 }}>Connecteurs (14 derniers jours)</h2>
-        <table className="simple">
+        <div className="scroll-x"><table className="simple">
           <thead>
             <tr><th>Source</th><th>Dernière exécution</th><th>Dernier succès</th><th>24 h</th><th>Moyenne 7 j</th><th>Volume par jour</th></tr>
           </thead>
@@ -92,7 +93,7 @@ export default function DashboardPage() {
               );
             })}
           </tbody>
-        </table>
+        </table></div>
         <h3>Taux de parsing</h3>
         {d.parse_rate.map((r) => (
           <div key={r.source} className="small">{NAMES[r.source] ?? r.source} : {r.parse_rate_pct} % ({r.documents.toLocaleString("fr-FR")} documents, {r.errors} en erreur)</div>

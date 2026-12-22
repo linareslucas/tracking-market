@@ -1,61 +1,75 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
-import { api, FeedItem, SavedSearch } from "../api";
-import StatusSelect from "../components/StatusSelect";
-import { daysLeft, fmtDeadline, fmtMoney, scoreClass } from "../format";
 import { useMe } from "../App";
+import { api, FeedItem, hasTopic, SavedSearch } from "../api";
+import Icon from "../components/Icon";
+import ProcedureMeta from "../components/ProcedureMeta";
+import StatusSelect from "../components/StatusSelect";
+import { scoreClass } from "../format";
+import { Skeleton } from "./Explore";
 
 type Sort = "score" | "deadline" | "published" | "amount";
+const PAGE = 60;
 
 export default function SearchesPage() {
   const { searchId } = useParams();
+  const { me } = useMe();
   const navigate = useNavigate();
   const [searches, setSearches] = useState<SavedSearch[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api<SavedSearch[]>("/api/searches").then(setSearches);
+    document.title = "Mes recherches — Tracking Market";
+    api<SavedSearch[]>("/api/searches").then(setSearches).catch((e) => setError(e.message));
   }, []);
-
   useEffect(() => {
-    if (!searchId && searches && searches.length) navigate(`/recherches/${searches[0].id}`, { replace: true });
+    if (!searchId && searches?.length) navigate(`/recherches/${searches[0].id}`, { replace: true });
   }, [searchId, searches, navigate]);
 
   const current = searches?.find((s) => String(s.id) === searchId) ?? null;
 
   return (
-    <div className="split">
-      <aside className="panel sidebar">
-        <div className="row" style={{ marginBottom: 6 }}>
-          <strong>Recherches</strong>
-          <span className="spacer" />
-          <Link className="btn" to="/recherches/nouvelle">+ Nouvelle</Link>
+    <>
+      <div className="page-head with-action">
+        <div>
+          <h1>Mes recherches <em>personnalisées</em></h1>
+          <p>Chaque matin, l'outil cherche pour vous et l'IA note ce qu'il trouve.</p>
         </div>
-        {searches === null && <div className="muted">Chargement…</div>}
-        {searches?.length === 0 && (
-          <p className="muted small">Aucune recherche pour l'instant. Créez la première.</p>
-        )}
-        {searches?.map((s) => (
-          <NavLink key={s.id} to={`/recherches/${s.id}`}>
-            <span>{s.name}{!s.active && <span className="faint"> (inactive)</span>}</span>
-            {!s.shared && <span className="faint small">privée</span>}
-          </NavLink>
-        ))}
-      </aside>
-      <section>{current ? <Feed search={current} /> : searches?.length ? null : <Welcome />}</section>
-    </div>
-  );
-}
-
-function Welcome() {
-  return (
-    <div className="panel">
-      <h1>Bienvenue</h1>
-      <p>
-        Créez une recherche enregistrée pour recevoir chaque matin les nouveaux marchés de services qui vous
-        concernent, avec un score et un résumé générés par IA.
-      </p>
-      <Link className="btn primary" to="/recherches/nouvelle">Créer une recherche</Link>
-    </div>
+        <Link className="btn primary" to="/recherches/nouvelle"><Icon name="plus" />Nouvelle recherche</Link>
+      </div>
+      {error && <div className="error" role="alert">{error}</div>}
+      {searches?.length === 0 ? (
+        <div className="empty">
+          <h2>Créez votre première recherche</h2>
+          <p>Donnez quelques mots-clés : les nouveaux marchés correspondants arriveront ici et dans votre e-mail du matin.</p>
+          <Link className="btn primary" to="/recherches/nouvelle">Créer une recherche</Link>
+        </div>
+      ) : (
+        <div className="split">
+          <aside className="sidebar" aria-label="Mes recherches">
+            {searches?.map((s) => (
+              <div key={s.id} className={`search-tab ${s.id === current?.id ? "active" : ""}`}>
+                <NavLink to={`/recherches/${s.id}`}>
+                  <span className="tab-name">{s.name}</span>
+                  <span className="tab-sub">
+                    {!hasTopic(s) ? "À compléter" : !s.active ? "En pause" : s.shared ? "Partagée" : "Privée"}
+                  </span>
+                </NavLink>
+                {(s.owner_id === me.id || me.is_admin) && (
+                  <Link className="tab-edit" to={`/recherches/${s.id}/modifier`} title={`Modifier « ${s.name} »`}
+                        aria-label={`Modifier ${s.name}`}><Icon name="edit" size={16} /></Link>
+                )}
+              </div>
+            ))}
+          </aside>
+          <section>
+            {current ? <Feed key={current.id} search={current} /> : searches && searchId ? (
+              <div className="empty"><h2>Recherche introuvable</h2><p>Elle a peut-être été supprimée.</p></div>
+            ) : <Skeleton />}
+          </section>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -64,61 +78,76 @@ function Feed({ search }: { search: SavedSearch }) {
   const navigate = useNavigate();
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [total, setTotal] = useState(0);
+  const [shown, setShown] = useState(PAGE);
   const [sort, setSort] = useState<Sort>("score");
   const [unreadOnly, setUnreadOnly] = useState(false);
-  const [minScore, setMinScore] = useState<string>("");
+  const [minScore, setMinScore] = useState("");
   const [selected, setSelected] = useState(0);
   const [help, setHelp] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const tableRef = useRef<HTMLTableSectionElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
     const params = new URLSearchParams({ sort, unread_only: String(unreadOnly), limit: "500" });
     if (minScore) params.set("min_score", minScore);
     setError(null);
+    let stale = false;
     api<{ total: number; items: FeedItem[] }>(`/api/searches/${search.id}/matches?${params}`)
       .then((r) => {
+        if (stale) return;
         setItems(r.items);
         setTotal(r.total);
         setSelected(0);
+        setShown(PAGE);
       })
-      .catch((e) => setError(e.message));
+      .catch((e) => !stale && setError(e.message));
+    return () => { stale = true; };
   }, [search.id, sort, unreadOnly, minScore]);
   useEffect(load, [load]);
 
   const patch = (id: number, change: Partial<FeedItem>) =>
     setItems((cur) => cur?.map((i) => (i.id === id ? { ...i, ...change } : i)) ?? cur);
+  /** Shows the change at once, and puts the old value back if the server refuses it. */
+  const apply = useCallback(async (item: FeedItem, change: Partial<FeedItem>, path: string, method: string, body?: unknown) => {
+    patch(item.id, change);
+    try {
+      await api(path, { method, body });
+    } catch (e) {
+      patch(item.id, Object.fromEntries(Object.keys(change).map((k) => [k, item[k as keyof FeedItem]])));
+      setError((e as Error).message);
+    }
+  }, []);
 
-  const setRead = useCallback(async (item: FeedItem, read: boolean) => {
-    patch(item.id, { unread: !read });
-    await api(`/api/procedures/${item.id}/read`, { method: "PUT", body: { read } });
-  }, []);
-  const toggleFavorite = useCallback(async (item: FeedItem) => {
-    patch(item.id, { favorite: !item.favorite });
-    await api(`/api/procedures/${item.id}/favorite`, { method: item.favorite ? "DELETE" : "PUT" });
-  }, []);
-  const setStatus = async (item: FeedItem, status: string) => {
-    patch(item.id, { team_status: status });
-    await api(`/api/procedures/${item.id}/state`, { method: "PUT", body: { status } });
-  };
-  const setFeedback = useCallback(async (item: FeedItem, relevant: boolean) => {
-    patch(item.id, { feedback: relevant });
-    await api(`/api/searches/${search.id}/matches/${item.id}/feedback`, { method: "PUT", body: { relevant } });
-  }, [search.id]);
+  const setRead = useCallback((item: FeedItem, read: boolean) =>
+    apply(item, { unread: !read }, `/api/procedures/${item.id}/read`, "PUT", { read }), [apply]);
+  const toggleFavorite = useCallback((item: FeedItem) =>
+    apply(item, { favorite: !item.favorite }, `/api/procedures/${item.id}/favorite`, item.favorite ? "DELETE" : "PUT"), [apply]);
+  const setStatus = (item: FeedItem, status: string) =>
+    apply(item, { team_status: status }, `/api/procedures/${item.id}/state`, "PUT", { status });
+  const setFeedback = useCallback((item: FeedItem, relevant: boolean) =>
+    apply(item, { feedback: relevant }, `/api/searches/${search.id}/matches/${item.id}/feedback`, "PUT", { relevant }), [apply, search.id]);
   const open = useCallback((item: FeedItem) => {
     if (item.unread) void setRead(item, true);
     navigate(`/procedures/${item.id}`);
   }, [navigate, setRead]);
+
+  const visible = useMemo(() => items?.slice(0, shown) ?? [], [items, shown]);
 
   // Keyboard shortcuts (spec §7): j/k, Enter/o, r, f, +/-, ?.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName) || e.metaKey || e.ctrlKey) return;
-      if (!items?.length) return;
-      const item = items[selected];
-      if (e.key === "j") setSelected((s) => Math.min(s + 1, items.length - 1));
-      else if (e.key === "k") setSelected((s) => Math.max(s - 1, 0));
+      if (e.key === "Escape") return setHelp(false);
+      if (e.key === "Enter" && ["A", "BUTTON"].includes(target.tagName)) return;
+      if (!visible.length) return;
+      const item = visible[selected];
+      const go = (i: number) => {
+        setSelected(i);
+        listRef.current?.children[i]?.scrollIntoView({ block: "nearest" });
+      };
+      if (e.key === "j") go(Math.min(selected + 1, visible.length - 1));
+      else if (e.key === "k") go(Math.max(selected - 1, 0));
       else if (e.key === "Enter" || e.key === "o") open(item);
       else if (e.key === "r") void setRead(item, item.unread);
       else if (e.key === "f") void toggleFavorite(item);
@@ -130,103 +159,99 @@ function Feed({ search }: { search: SavedSearch }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [items, selected, open, setRead, toggleFavorite, setFeedback]);
-
-  useEffect(() => {
-    tableRef.current?.children[selected]?.scrollIntoView({ block: "nearest" });
-  }, [selected]);
+  }, [visible, selected, open, setRead, toggleFavorite, setFeedback]);
 
   const unreadCount = useMemo(() => items?.filter((i) => i.unread).length ?? 0, [items]);
   const canEdit = search.owner_id === me.id || me.is_admin;
+  const words = [...(search.keywords.any ?? []), ...(search.keywords.all ?? [])];
+
+  const excluded = search.keywords.exclude ?? [];
 
   return (
     <>
-      <div className="panel">
+      <div className="feed-head">
         <div className="row">
-          <h1 style={{ margin: 0 }}>{search.name}</h1>
-          <span className="badge">{total}</span>
-          {unreadCount > 0 && <span className="badge accent" title="non lus">{unreadCount} non lus</span>}
+          <h2>{search.name}</h2>
           <span className="spacer" />
-          <a className="btn" href={`/api/searches/${search.id}/export.csv?sort=${sort}`}>Export CSV</a>
-          {canEdit && <Link className="btn" to={`/recherches/${search.id}/modifier`}>Modifier</Link>}
-          <button onClick={() => setHelp(true)} title="Raccourcis clavier">?</button>
+          <a className="btn" href={`/api/searches/${search.id}/export.csv?sort=${sort}`}><Icon name="download" />CSV</a>
+          {canEdit && <Link className="btn" to={`/recherches/${search.id}/modifier`}><Icon name="edit" />Modifier</Link>}
         </div>
-        {search.nl_description && <p className="muted" style={{ margin: "6px 0 0" }}>{search.nl_description}</p>}
-        <div className="row" style={{ marginTop: 10 }}>
-          <label style={{ margin: 0 }}>Trier par</label>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="score">Score IA</option>
-            <option value="deadline">Date limite</option>
-            <option value="published">Date de publication</option>
-            <option value="amount">Montant</option>
-          </select>
-          <label style={{ margin: 0 }}>
-            <input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} /> Non lus seulement
-          </label>
-          <label style={{ margin: 0 }}>Score minimum</label>
-          <select value={minScore} onChange={(e) => setMinScore(e.target.value)}>
-            <option value="">—</option>
-            <option value="40">40</option>
-            <option value="60">60</option>
-            <option value="80">80</option>
-          </select>
-        </div>
+        {search.nl_description && <p className="muted">{search.nl_description}</p>}
+        {(words.length > 0 || excluded.length > 0) && (
+          <div className="chips">
+            {words.map((w) => <span className="chip chip-word" key={w}>{w}</span>)}
+            {excluded.map((w) => <span className="chip chip-minus" key={w}>sans {w}</span>)}
+          </div>
+        )}
       </div>
-      {error && <div className="error">{error}</div>}
-      {items === null ? (
-        <p className="muted">Chargement…</p>
-      ) : items.length === 0 ? (
-        <div className="panel muted" style={{ marginTop: 12 }}>Aucun résultat avec ces critères.</div>
+
+      {!hasTopic(search) && (
+        <div className="notice-box">
+          <Icon name="alert" />
+          <div><b>Cette recherche n'a pas encore de mot-clé.</b> Elle ramène donc tous les marchés en cours.</div>
+          {canEdit && <Link className="btn primary" to={`/recherches/${search.id}/modifier`}>Ajouter des mots-clés</Link>}
+        </div>
+      )}
+
+      <div className="toolbar">
+        <span className="count"><b>{total.toLocaleString("fr-FR")}</b> marché{total > 1 ? "s" : ""}{unreadCount > 0 && ` · ${unreadCount} non lu${unreadCount > 1 ? "s" : ""}`}</span>
+        <span className="spacer" />
+        <label className="switch"><input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} /><span>Non lus</span></label>
+        <select aria-label="Score minimum" value={minScore} onChange={(e) => setMinScore(e.target.value)}>
+          <option value="">Tous les scores</option>
+          <option value="40">Score 40 et plus</option>
+          <option value="60">Score 60 et plus</option>
+          <option value="80">Score 80 et plus</option>
+        </select>
+        <select aria-label="Trier par" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          <option value="score">Meilleur score</option>
+          <option value="deadline">Date limite proche</option>
+          <option value="published">Les plus récents</option>
+          <option value="amount">Montant décroissant</option>
+        </select>
+        <button className="icon hide-sm" onClick={() => setHelp(true)} title="Raccourcis clavier" aria-label="Raccourcis clavier"><Icon name="keyboard" /></button>
+      </div>
+
+      {error && <div className="error" role="alert">{error}</div>}
+      {items === null ? (!error && <Skeleton />) : items.length === 0 ? (
+        <div className="empty"><h2>Rien pour l'instant</h2><p>Aucun marché ne correspond à ces critères.</p></div>
       ) : (
-        <table className="feed" style={{ marginTop: 12 }}>
-          <thead>
-            <tr>
-              <th style={{ width: 14 }} />
-              <th style={{ width: 54 }}>Score</th>
-              <th>Objet · acheteur</th>
-              <th className="hide-sm" style={{ width: 70 }}>Dépt</th>
-              <th className="hide-sm" style={{ width: 80 }}>Montant</th>
-              <th style={{ width: 130 }}>Date limite</th>
-              <th className="hide-sm" style={{ width: 110 }}>Statut</th>
-              <th className="hide-sm" style={{ width: 92 }} />
-            </tr>
-          </thead>
-          <tbody ref={tableRef}>
-            {items.map((item, idx) => {
-              const d = daysLeft(item.deadline_at);
-              return (
-                <tr key={item.id} className={`${item.unread ? "unread" : ""} ${idx === selected ? "selected" : ""}`}
-                    onClick={() => open(item)} onMouseEnter={() => setSelected(idx)}>
-                  <td>{item.unread && <span className="dot" title="non lu" />}</td>
-                  <td><span className={scoreClass(item.score)}>{item.score ?? "—"}</span></td>
-                  <td>
-                    <div className="title">{item.title}</div>
-                    <div className="small muted">{item.buyer ?? "Acheteur non précisé"}</div>
-                    {item.why && <div className="small" style={{ marginTop: 2 }}>{item.why}</div>}
-                    {(item.red_flags.length > 0 || item.prefilter.zone_unknown) && (
-                      <div className="flags">⚠ {[...item.red_flags, ...(item.prefilter.zone_unknown ? ["zone non précisée"] : [])].join(" · ")}</div>
-                    )}
-                  </td>
-                  <td className="hide-sm small">{item.departments.join(", ") || "—"}</td>
-                  <td className="hide-sm small nowrap">{fmtMoney(item.estimated_value)}</td>
-                  <td className="small nowrap" style={d !== null && d <= 7 ? { color: "var(--danger)", fontWeight: 600 } : undefined}>
-                    {fmtDeadline(item.deadline_at)}
-                  </td>
-                  <td className="hide-sm"><StatusSelect compact value={item.team_status} onChange={(s) => setStatus(item, s)} /></td>
-                  <td className="nowrap hide-sm" onClick={(e) => e.stopPropagation()}>
-                    <button className={`icon ${item.favorite ? "on" : ""}`} title="Favori (f)" onClick={() => toggleFavorite(item)}>
-                      {item.favorite ? "★" : "☆"}
-                    </button>
-                    <button className="icon" title="Pertinent (+)" style={{ opacity: item.feedback === true ? 1 : 0.35 }}
-                            onClick={() => setFeedback(item, true)}>👍</button>
-                    <button className="icon" title="Non pertinent (-)" style={{ opacity: item.feedback === false ? 1 : 0.35 }}
-                            onClick={() => setFeedback(item, false)}>👎</button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="cards" ref={listRef}>
+          {visible.map((item, idx) => {
+            const flags = [...item.red_flags, ...(item.prefilter.zone_unknown ? ["zone non précisée"] : [])];
+            return (
+              <article key={item.id} className={`card-row ${item.unread ? "unread" : ""} ${idx === selected ? "selected" : ""}`}>
+                <span className={scoreClass(item.score)} title={item.score === null ? "Pas encore noté par l'IA" : `Score IA : ${item.score} sur 100`}>
+                  {item.score ?? "–"}
+                </span>
+                <div className="card-main">
+                  <div className="buyer">{item.unread && <span className="dot" title="Non lu" />}{item.buyer ?? "Acheteur non précisé"}</div>
+                  <h3><Link to={`/procedures/${item.id}`} onClick={() => item.unread && void setRead(item, true)}>{item.title ?? "Sans titre"}</Link></h3>
+                  {item.why && <p className="excerpt">{item.why}</p>}
+                  {flags.length > 0 && <div className="flags"><Icon name="alert" size={14} />{flags.join(" · ")}</div>}
+                  <ProcedureMeta item={item} />
+                </div>
+                <div className="card-side">
+                  <StatusSelect value={item.team_status} onChange={(s) => void setStatus(item, s)} />
+                  <div className="row">
+                    <button className={`icon ${item.feedback === true ? "yes" : ""}`} title="Pertinent (+)" aria-label="Pertinent"
+                            aria-pressed={item.feedback === true} onClick={() => void setFeedback(item, true)}><Icon name="up" /></button>
+                    <button className={`icon ${item.feedback === false ? "no" : ""}`} title="Non pertinent (-)" aria-label="Non pertinent"
+                            aria-pressed={item.feedback === false} onClick={() => void setFeedback(item, false)}><Icon name="down" /></button>
+                    <button className={`icon ${item.favorite ? "on" : ""}`} title="Favori (f)" aria-label="Favori"
+                            aria-pressed={item.favorite} onClick={() => void toggleFavorite(item)}><Icon name="star" fill={item.favorite} /></button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+      {items && shown < items.length && (
+        <div className="more"><button onClick={() => setShown((n) => n + PAGE)}>Afficher plus de marchés</button></div>
+      )}
+      {items && shown >= items.length && items.length < total && (
+        <p className="tip">Les {items.length} premiers marchés sont affichés. Ajoutez des critères pour affiner.</p>
       )}
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
     </>
@@ -236,11 +261,11 @@ function Feed({ search }: { search: SavedSearch }) {
 function ShortcutsHelp({ onClose }: { onClose: () => void }) {
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Raccourcis clavier" onClick={(e) => e.stopPropagation()}>
         <h2 style={{ marginTop: 0 }}>Raccourcis clavier</h2>
         <table className="simple">
           <tbody>
-            <tr><td><kbd>j</kbd> / <kbd>k</kbd></td><td>avis suivant / précédent</td></tr>
+            <tr><td><kbd>j</kbd> / <kbd>k</kbd></td><td>marché suivant / précédent</td></tr>
             <tr><td><kbd>Entrée</kbd> ou <kbd>o</kbd></td><td>ouvrir la fiche</td></tr>
             <tr><td><kbd>r</kbd></td><td>marquer lu / non lu</td></tr>
             <tr><td><kbd>f</kbd></td><td>favori</td></tr>
@@ -248,7 +273,7 @@ function ShortcutsHelp({ onClose }: { onClose: () => void }) {
             <tr><td><kbd>?</kbd></td><td>afficher / masquer cette aide</td></tr>
           </tbody>
         </table>
-        <div style={{ marginTop: 12, textAlign: "right" }}><button onClick={onClose}>Fermer</button></div>
+        <div style={{ marginTop: 12, textAlign: "right" }}><button autoFocus onClick={onClose}>Fermer</button></div>
       </div>
     </div>
   );

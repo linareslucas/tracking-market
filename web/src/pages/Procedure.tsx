@@ -1,6 +1,8 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ProcedureDetail } from "../api";
+import Icon from "../components/Icon";
+import ProcedureMeta from "../components/ProcedureMeta";
 import StatusSelect from "../components/StatusSelect";
 import {
   fmtDate,
@@ -22,6 +24,8 @@ export default function ProcedurePage() {
   const [p, setP] = useState<ProcedureDetail | null>(null);
   const [users, setUsers] = useState<UserBrief[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [rated, setRated] = useState<Record<number, boolean>>({});
+  const navigate = useNavigate();
 
   const load = useCallback(() => {
     setError(null);
@@ -33,7 +37,7 @@ export default function ProcedurePage() {
   }, []);
   useEffect(() => {
     if (p) void api(`/api/procedures/${p.id}/read`, { method: "PUT", body: { read: true } });
-    if (p) document.title = `${p.title} — Veille`;
+    if (p) document.title = `${p.title} — Tracking Market`;
   }, [p]);
 
   if (error) return <div className="error">{error}</div>;
@@ -49,24 +53,27 @@ export default function ProcedurePage() {
   };
   const feedback = async (searchId: number, relevant: boolean) => {
     await api(`/api/searches/${searchId}/matches/${p.id}/feedback`, { method: "PUT", body: { relevant } });
-    alert(relevant ? "Noté comme pertinent : merci." : "Noté comme non pertinent : merci.");
+    setRated((r) => ({ ...r, [searchId]: relevant }));
   };
 
   return (
     <>
-      <div className="panel">
-        <div className="row" style={{ alignItems: "flex-start" }}>
-          <div style={{ flex: 1, minWidth: 260 }}>
-            <div className="small muted">
-              {PROCEDURE_STATUS_LABEL[p.status] ?? p.status} · {p.buyer?.name ?? "Acheteur non précisé"}
-            </div>
+      <button className="back" onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate("/"))}><Icon name="back" />Retour</button>
+      <div className="panel proc-head">
+        <div className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="buyer"><Icon name="building" size={15} />{p.buyer?.name ?? "Acheteur non précisé"}</div>
             <h1>{p.title}</h1>
+            <div className="row">
+              <span className="chip chip-state">{PROCEDURE_STATUS_LABEL[p.status] ?? p.status}</span>
+              <ProcedureMeta item={p} />
+            </div>
           </div>
-          <button className={`icon ${p.favorite ? "on" : ""}`} onClick={toggleFavorite} title="Favori">
-            {p.favorite ? "★" : "☆"}
+          <button className={`icon ${p.favorite ? "on" : ""}`} onClick={toggleFavorite} title="Favori" aria-label="Favori" aria-pressed={p.favorite}>
+            <Icon name="star" size={24} fill={p.favorite} />
           </button>
         </div>
-        <div className="row" style={{ marginTop: 8 }}>
+        <div className="row proc-actions">
           <label style={{ margin: 0 }}>Statut</label>
           <StatusSelect value={p.state.status} onChange={(s) => setState(s, p.state.assigned_to)} />
           <label style={{ margin: 0 }}>Assigné à</label>
@@ -76,9 +83,9 @@ export default function ProcedurePage() {
             {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
           <span className="spacer" />
-          {safeUrl(p.url) && <a className="btn" href={safeUrl(p.url)!} target="_blank" rel="noreferrer noopener">Avis d'origine ↗</a>}
+          {safeUrl(p.url) && <a className="btn primary" href={safeUrl(p.url)!} target="_blank" rel="noreferrer noopener">Avis d'origine <Icon name="external" size={15} /></a>}
           {safeUrl(p.buyer_profile_url) && (
-            <a className="btn" href={safeUrl(p.buyer_profile_url)!} target="_blank" rel="noreferrer noopener">Profil acheteur (DCE) ↗</a>
+            <a className="btn" href={safeUrl(p.buyer_profile_url)!} target="_blank" rel="noreferrer noopener">Profil acheteur (DCE) <Icon name="external" size={15} /></a>
           )}
         </div>
       </div>
@@ -87,20 +94,21 @@ export default function ProcedurePage() {
         <div>
           {p.matches.length > 0 && (
             <div className="panel">
-              <h2 style={{ marginTop: 0 }}>Analyse IA</h2>
+              <h2 style={{ marginTop: 0 }}><Icon name="spark" /> Analyse IA</h2>
               {p.matches.map((m) => (
                 <div className="ai" key={m.search_id}>
                   <div className="row">
                     <span className={scoreClass(m.score)}>{m.score ?? "—"}</span>
                     <strong>{m.search_name}</strong>
                     <span className="spacer" />
-                    <button className="icon" title="Pertinent" onClick={() => feedback(m.search_id, true)}>👍</button>
-                    <button className="icon" title="Non pertinent" onClick={() => feedback(m.search_id, false)}>👎</button>
+                    {m.search_id in rated && <span className="small muted">Merci, c'est noté.</span>}
+                    <button className={`icon ${rated[m.search_id] === true ? "yes" : ""}`} title="Pertinent" aria-label="Pertinent" onClick={() => feedback(m.search_id, true)}><Icon name="up" /></button>
+                    <button className={`icon ${rated[m.search_id] === false ? "no" : ""}`} title="Non pertinent" aria-label="Non pertinent" onClick={() => feedback(m.search_id, false)}><Icon name="down" /></button>
                   </div>
                   {m.summary ? <div className="pre" style={{ marginTop: 4 }}>{m.summary}</div>
                     : <div className="small faint">Pas encore de score IA pour cet avis.</div>}
                   {m.why && <div style={{ marginTop: 4 }}><b>Pourquoi :</b> {m.why}</div>}
-                  {m.red_flags.length > 0 && <div className="flags" style={{ marginTop: 4 }}>⚠ {m.red_flags.join(" · ")}</div>}
+                  {m.red_flags.length > 0 && <div className="flags" style={{ marginTop: 4 }}><Icon name="alert" size={14} /> {m.red_flags.join(" · ")}</div>}
                 </div>
               ))}
               <div className="small faint">Résumés générés par IA : vérifiez toujours dans l'avis d'origine.</div>
@@ -282,7 +290,7 @@ function Comments({ p, onChange }: { p: ProcedureDetail; onChange: () => void })
           <div className="row small">
             <b>{c.author}</b><span className="muted">{fmtDateTime(c.created_at)}</span>
             <span className="spacer" />
-            {c.mine && <button className="icon danger small" onClick={() => remove(c.id)} title="Supprimer">✕</button>}
+            {c.mine && <button className="icon danger small" onClick={() => remove(c.id)} title="Supprimer" aria-label="Supprimer"><Icon name="trash" size={15} /></button>}
           </div>
           <div className="pre">{c.body}</div>
         </div>

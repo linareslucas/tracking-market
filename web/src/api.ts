@@ -110,6 +110,27 @@ export interface FeedItem {
   feedback: boolean | null;
 }
 
+export interface ExploreItem {
+  id: number;
+  title: string | null;
+  buyer: string | null;
+  status: string;
+  deadline_at: string | null;
+  estimated_value: string | null;
+  departments: string[];
+  first_published_at: string | null;
+  excerpt: string;
+  team_status: string;
+  favorite: boolean;
+}
+
+export interface ExploreResult {
+  terms: string[];
+  excluded: string[];
+  total: number;
+  items: ExploreItem[];
+}
+
 export interface ProcedureDetail {
   id: number;
   title: string;
@@ -179,4 +200,9 @@ export interface RelationBrief {
   deadline_at: string | null;
   buyer: string | null;
   kind: string;
+}
+
+/** Without a keyword, a CPV code or a target buyer, a search returns every open procedure. */
+export function hasTopic(s: { filters: SearchFilters; keywords: SearchKeywords }): boolean {
+  return [s.keywords.any, s.keywords.all, s.filters.cpv, s.filters.buyers_include].some((l) => (l ?? []).length > 0);
 }

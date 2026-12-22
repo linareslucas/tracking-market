@@ -1,6 +1,8 @@
 import { FormEvent, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, Me } from "../api";
+import Logo from "../components/Logo";
+import Shapes from "../components/Shapes";
 
 export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
   const [email, setEmail] = useState("");
@@ -27,9 +29,12 @@ export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
   };
 
   return (
-    <div className="login panel">
-      <h1>Veille marchés publics</h1>
-      <p className="muted">Connectez-vous avec votre compte d'équipe.</p>
+    <div className="login-page">
+     <aside><Shapes /><p>Les marchés publics qui comptent, <em>chaque matin</em>.</p></aside>
+     <div className="login">
+      <Logo size={44} />
+      <h1>Connexion</h1>
+      <p className="muted">Retrouvez votre veille d'équipe.</p>
       <form onSubmit={submit}>
         <label htmlFor="email">E-mail</label>
         <input id="email" type="email" autoComplete="username" value={email}
@@ -47,6 +52,7 @@ export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
       <p className="small faint" style={{ marginTop: 16 }}>
         Mot de passe oublié : demandez à l'administrateur de le réinitialiser.
       </p>
+     </div>
     </div>
   );
 }

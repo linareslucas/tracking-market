@@ -10,6 +10,8 @@ export default function TagInput({
   suggest,
   labelFor,
   freeText = true,
+  id,
+  tone = "",
 }: {
   values: string[];
   onChange: (values: string[]) => void;
@@ -17,6 +19,8 @@ export default function TagInput({
   suggest?: (query: string) => Promise<Option[]> | Option[];
   labelFor?: (value: string) => string;
   freeText?: boolean;
+  id?: string;
+  tone?: "" | "minus" | "plus";
 }) {
   const [text, setText] = useState("");
   const [options, setOptions] = useState<Option[]>([]);
@@ -38,8 +42,9 @@ export default function TagInput({
   }, [text, suggest, values]);
 
   const add = (v: string) => {
-    const value = v.trim();
-    if (value && !values.includes(value)) onChange([...values, value]);
+    const added = (freeText ? v.split(/[,;\n]/) : [v]).map((x) => x.trim()).filter(Boolean);
+    const next = [...new Set([...values, ...added])];
+    if (next.length !== values.length) onChange(next);
     setText("");
     setOptions([]);
   };
@@ -55,14 +60,15 @@ export default function TagInput({
 
   return (
     <div>
-      <div className="tags">
+      <div className={`tags ${tone}`}>
         {values.map((v) => (
           <span key={v}>
             {labelFor ? labelFor(v) : v}
             <button type="button" aria-label={`Retirer ${v}`} onClick={() => onChange(values.filter((x) => x !== v))}>×</button>
           </span>
         ))}
-        <input value={text} placeholder={placeholder} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
+        <input id={id} value={text} placeholder={values.length ? "" : placeholder}
+               onBlur={() => (freeText ? add(text) : setOptions([]))} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} />
       </div>
       {options.length > 0 && (
         <div className="suggest">
