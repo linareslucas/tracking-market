@@ -51,6 +51,22 @@ Out-of-scope notices are **kept** with `in_scope=false` + `excluded_reason` (`pi
 - `pipeline/quality.py` (`veille stats`) = acceptance metrics; `veille dedup-report` = CSV sample.
 - `referentials/` CSV extracts of official CPV/NUTS code lists (`veille refs refresh`).
 
+## Phase 2 components (in progress)
+- `auth.py` + `api/auth_routes.py`: Argon2id, server-side sessions (cookie `veille_session`,
+  only SHA-256 stored), CSRF = header `X-Requested-With: veille` on non-GET, login throttle.
+  `veille users add|passwd|list`. All `/api/*` require login except `/api/auth/login`.
+- `pipeline/matching.py`: saved-search pre-selection. Strict filters + topic (CPV hierarchy OR
+  keywords). Keywords use `notices.keyword_tsv` (unstemmed, prefix queries) — never the
+  stemmed `search_tsv` ("communication" would match "commune").
+- `llm/qualify.py`: Claude Haiku (`claude-haiku-5-5`, effort low) JSON-schema output, cache key
+  (procedure.version, search.version), daily USD budget (`llm_usage`), feedback few-shot.
+  Skipped without ANTHROPIC_API_KEY. Tests never call the real API.
+- `digest/`: Jinja2 (autoescape) HTML + text, hourly scheduler, per-user days/hour.
+  `veille digest --user EMAIL --preview FILE` renders without sending.
+- Worker chain: connector -> dedup -> awards -> matching -> qualify (+ sirene); digest hourly.
+- Decisions 2026-11-30: supplies with secondary services are out of scope; relaunches are
+  linked procedures (`procedure_relations`), earlier one gets status `relaunched`.
+
 ## Commands
 ```bash
 uv sync                                   # install
