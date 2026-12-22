@@ -159,9 +159,15 @@ def todays_picks(session: Session, now: datetime) -> list[DigestItem]:
 
 
 def build_digest(
-    session: Session, user: User, now: datetime, min_score: int, max_items: int = 15
+    session: Session,
+    user: User,
+    now: datetime,
+    min_score: int,
+    max_items: int = 15,
+    since: datetime | None = None,
 ) -> Digest:
-    since = last_digest_at(session, user, now)
+    """`since`: include what was found from then on, even if already sent."""
+    since = since or last_digest_at(session, user, now)
     searches = visible_searches(session, user)
 
     no_go = set(
@@ -198,7 +204,10 @@ def build_digest(
         matched_ids |= set(
             session.scalars(
                 select(SearchMatch.procedure_id).where(
-                    SearchMatch.search_id == s.id, SearchMatch.still_matches.is_(True)
+                    SearchMatch.search_id == s.id,
+                    SearchMatch.still_matches.is_(True),
+                    # A result the AI finds off-topic needs no deadline reminder.
+                    or_(SearchMatch.score.is_(None), SearchMatch.score >= min_score),
                 )
             )
         )

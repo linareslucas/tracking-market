@@ -255,3 +255,22 @@ def test_smtp_sender_end_to_end(db, world):
 
 def test_zero_amount_is_not_published():
     assert money(0) == "montant non publié"
+
+
+def test_off_topic_results_have_no_deadline_reminder(db, world):
+    with Session(db) as s:
+        s.execute(
+            update(SearchMatch).where(SearchMatch.procedure_id == world["soon"]).values(score=10)
+        )
+        s.commit()
+        assert build_digest(s, s.get(User, world["user"]), NOW, 40).deadlines == []
+
+
+def test_since_repeats_what_was_already_sent(db, world):
+    sender = FakeSender()
+    send_digests(db, now=NOW, sender=sender, only_user_id=world["user"], settings=SETTINGS)
+    with Session(db) as s:
+        user = s.get(User, world["user"])
+        assert build_digest(s, user, NOW, 40).new_count == 0
+        again = build_digest(s, user, NOW, 40, since=NOW - timedelta(days=7))
+        assert again.new_count == 3

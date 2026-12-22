@@ -121,9 +121,10 @@ def picks(
 def digest(
     user: str = typer.Option("", help="E-mail of one user: send now regardless of schedule"),
     preview: str = typer.Option("", help="Write the HTML to this file instead of sending"),
+    days: int = typer.Option(0, help="With --user: repeat what was found in the last N days"),
 ) -> None:
     """Send the digests due now (or one user's digest, or an HTML preview)."""
-    from datetime import UTC, datetime
+    from datetime import UTC, datetime, timedelta
 
     from sqlalchemy import func, select
     from sqlalchemy.orm import Session
@@ -139,18 +140,22 @@ def digest(
             uid = db.scalar(select(User.id).where(func.lower(User.email) == user.lower()))
         if uid is None:
             raise typer.BadParameter(f"unknown user {user}")
+    if days and uid is None:
+        raise typer.BadParameter("--days needs --user")
+    since = datetime.now(UTC) - timedelta(days=days) if days else None
     if preview:
         if uid is None:
             raise typer.BadParameter("--preview needs --user")
         now = datetime.now(UTC)
         with Session(get_engine()) as db:
-            d = build_digest(db, db.get(User, uid), now, s.digest_min_score, s.digest_max_items)
+            user_row = db.get(User, uid)
+            d = build_digest(db, user_row, now, s.digest_min_score, s.digest_max_items, since)
             subject, html, _ = render(d, s, now)
         with open(preview, "w", encoding="utf-8") as fh:
             fh.write(html)
         typer.echo(f"{subject}\npreview written to {preview} (nothing sent)")
         return
-    typer.echo(send_digests(get_engine(), only_user_id=uid, settings=s))
+    typer.echo(send_digests(get_engine(), only_user_id=uid, settings=s, since=since))
 
 
 @app.command()

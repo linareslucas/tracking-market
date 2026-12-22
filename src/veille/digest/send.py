@@ -178,6 +178,7 @@ def send_digests(
     sender: Any = None,
     only_user_id: int | None = None,
     settings: Settings | None = None,
+    since: datetime | None = None,
 ) -> dict[str, Any]:
     """Send the digests due now; `only_user_id` sends one user's digest regardless of
     schedule (manual test from the CLI). A failed send is retried at the next hourly run."""
@@ -193,7 +194,7 @@ def send_digests(
         for user in users:
             if user is None:
                 continue
-            digest = build_digest(session, user, now, s.digest_min_score, s.digest_max_items)
+            digest = build_digest(session, user, now, s.digest_min_score, s.digest_max_items, since)
             subject, html, text = render(digest, s, now)
             record = DigestSent(
                 user_id=user.id,

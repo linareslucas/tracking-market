@@ -68,9 +68,10 @@ Tu écris en français, de façon factuelle et concise."""
 
 TRIAGE = """\
 Tu reçois une liste d'avis en cours, chacun avec son identifiant. Pour chacun, écris d'abord \
-activity : ce que l'acheteur achète vraiment, en 3 à 8 mots, puis « oui », « en partie » ou « non » \
-selon que l'agence fait ce métier (exemple : « entretien de sentiers : non »). \
-Ensuite, fit : estime de 0 à 100 à quel point l'agence est bien placée pour gagner ce marché, au vu de son profil :
+activity : ce que l'acheteur achète vraiment, en 3 à 8 mots, puis « oui », « en partie » \
+ou « non » selon que l'agence fait ce métier (exemple : « entretien de sentiers : non »). \
+Ensuite, fit : estime de 0 à 100 à quel point l'agence est bien placée \
+pour gagner ce marché, au vu de son profil :
 - 80-100 : cœur de métier, avec des références très proches ;
 - 60-79 : métier de l'agence, références utiles mais moins directes ;
 - 30-59 : une partie seulement de la prestation, ou métier voisin ;
