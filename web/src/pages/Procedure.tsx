@@ -2,6 +2,7 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, ProcedureDetail } from "../api";
 import Icon from "../components/Icon";
+import Score from "../components/Score";
 import ProcedureMeta from "../components/ProcedureMeta";
 import StatusSelect from "../components/StatusSelect";
 import {
@@ -14,7 +15,6 @@ import {
   PROCEDURE_TYPE_LABEL,
   RELATION_LABEL,
   safeUrl,
-  scoreClass,
 } from "../format";
 
 interface UserBrief { id: number; name: string }
@@ -98,7 +98,7 @@ export default function ProcedurePage() {
               {p.matches.map((m) => (
                 <div className="ai" key={m.search_id}>
                   <div className="row">
-                    <span className={scoreClass(m.score)}>{m.score ?? "—"}</span>
+                    <Score value={m.score} />
                     <strong>{m.search_name}</strong>
                     <span className="spacer" />
                     {m.search_id in rated && <span className="small muted">Merci, c'est noté.</span>}

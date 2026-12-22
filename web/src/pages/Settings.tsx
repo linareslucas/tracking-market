@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api, Me } from "../api";
 import { useMe } from "../App";
 import { WEEKDAYS } from "../format";
@@ -81,6 +82,7 @@ export default function SettingsPage() {
         {pwMsg && <div className="small" style={{ color: pwMsg.ok ? "var(--ok)" : "var(--danger)", marginTop: 8 }}>{pwMsg.text}</div>}
       </form>
     </div>
+    {me.is_admin && <p style={{ marginTop: 20 }}><Link className="btn" to="/utilisateurs">Gérer les utilisateurs</Link></p>}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from
 import { api, Me, setUnauthorizedHandler } from "./api";
 import Icon, { IconName } from "./components/Icon";
 import Logo from "./components/Logo";
+import ChoosePassword from "./pages/ChoosePassword";
 import ExplorePage from "./pages/Explore";
 import LoginPage from "./pages/Login";
 import SearchesPage from "./pages/Searches";
@@ -10,7 +11,9 @@ import SearchEditor from "./pages/SearchEditor";
 import ProcedurePage from "./pages/Procedure";
 import PipelinePage from "./pages/Pipeline";
 import DashboardPage from "./pages/Dashboard";
+import PicksPage from "./pages/Picks";
 import SettingsPage from "./pages/Settings";
+import UsersPage from "./pages/Users";
 
 interface AuthCtx {
   me: Me;
@@ -52,7 +55,7 @@ export default function App() {
             <Navigate to={`/connexion?suite=${encodeURIComponent(location.pathname + location.search)}`} replace />
           ) : (
             <Ctx.Provider value={{ me, setMe }}>
-              <Shell />
+              {me.must_change_password ? <ChoosePassword /> : <Shell />}
             </Ctx.Provider>
           )
         }
@@ -62,6 +65,7 @@ export default function App() {
 }
 
 const NAV: [string, IconName, string, string][] = [
+  ["/selection", "trophy", "Sélection du jour", "Sélection"],
   ["/", "search", "Explorer", "Explorer"],
   ["/recherches", "target", "Mes recherches", "Recherches"],
   ["/pipeline", "columns", "Pipeline", "Pipeline"],
@@ -88,6 +92,9 @@ function Shell() {
           ))}
         </nav>
         <div className="user">
+          {me.is_admin && (
+            <NavLink to="/utilisateurs" className="icon-link" title="Utilisateurs" aria-label="Gérer les utilisateurs"><Icon name="users" size={20} /></NavLink>
+          )}
           <NavLink to="/parametres" title="Paramètres" aria-label={`Paramètres de ${me.name}`}>
             <span className="avatar">{me.name.trim().charAt(0).toUpperCase()}</span>
           </NavLink>
@@ -97,6 +104,7 @@ function Shell() {
       <main>
         <Routes>
           <Route path="/" element={<ExplorePage />} />
+          <Route path="/selection" element={<PicksPage />} />
           <Route path="/recherches" element={<SearchesPage />} />
           <Route path="/recherches/nouvelle" element={<SearchEditor />} />
           <Route path="/recherches/:searchId" element={<SearchesPage />} />
@@ -105,6 +113,7 @@ function Shell() {
           <Route path="/pipeline" element={<PipelinePage />} />
           <Route path="/tableau-de-bord" element={<DashboardPage />} />
           <Route path="/parametres" element={<SettingsPage />} />
+          {me.is_admin && <Route path="/utilisateurs" element={<UsersPage />} />}
           <Route path="*" element={<p>Page introuvable. <NavLink to="/">Retour</NavLink></p>} />
         </Routes>
       </main>

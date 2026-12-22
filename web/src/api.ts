@@ -50,6 +50,7 @@ export interface Me {
   email: string;
   name: string;
   is_admin: boolean;
+  must_change_password: boolean;
   digest_enabled: boolean;
   digest_days: number[];
   digest_hour: number;
@@ -108,6 +109,50 @@ export interface FeedItem {
   unread: boolean;
   favorite: boolean;
   feedback: boolean | null;
+}
+
+export interface FeaturedItem extends FeedItem {
+  fit: number | null;
+  fit_reason: string | null;
+}
+
+export interface Pick {
+  id: number;
+  title: string | null;
+  buyer: string | null;
+  status: string;
+  deadline_at: string | null;
+  estimated_value: string | null;
+  departments: string[];
+  day: string;
+  rank: number;
+  score: number;
+  why: string;
+  strengths: string[];
+  watch: string[];
+  evidence: { label: string; url: string | null }[];
+  team_status: string;
+  favorite: boolean;
+}
+
+export interface PicksResult {
+  day: string | null;
+  is_today: boolean;
+  picks: Pick[];
+  previous: Pick[];
+  knowledge: { projects: number; contracts: number };
+}
+
+export interface ManagedUser {
+  id: number;
+  email: string;
+  name: string;
+  is_admin: boolean;
+  is_active: boolean;
+  last_login_at: string | null;
+  created_at: string;
+  pending: boolean;
+  invitation_expires_at: string | null;
 }
 
 export interface ExploreItem {

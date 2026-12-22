@@ -20,7 +20,8 @@ export default function LoginPage({ onLogin }: { onLogin: (me: Me) => void }) {
       const me = await api<Me>("/api/auth/login", { method: "POST", body: { email, password } });
       onLogin(me);
       const next = params.get("suite");
-      navigate(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+      // A plain login opens on the choice of the day; a deep link (e-mail) is honoured.
+      navigate(next && next !== "/" && next.startsWith("/") && !next.startsWith("//") ? next : "/selection");
     } catch (err) {
       setError((err as Error).message);
     } finally {

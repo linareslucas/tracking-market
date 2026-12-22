@@ -128,6 +128,12 @@ export default function ExplorePage() {
     </form>
   );
 
+  // The home page of the search engine is a full-screen night scene (background on <body>).
+  useEffect(() => {
+    document.body.classList.toggle("night", !q);
+    return () => document.body.classList.remove("night");
+  }, [q]);
+
   if (!q) {
     return (
       <section className="hero">

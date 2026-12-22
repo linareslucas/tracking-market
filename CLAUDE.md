@@ -64,12 +64,20 @@ Out-of-scope notices are **kept** with `in_scope=false` + `excluded_reason` (`pi
   Skipped without ANTHROPIC_API_KEY. Tests never call the real API.
 - `pipeline/explore.py` + `api/explore_routes.py`: search engine page (`/`), free text over all
   procedures (words required, "phrases", -exclusions; also matches the buyer name). No LLM.
+- `pipeline/agency.py` + `llm/picks.py`: "sélection du jour". Profile = agency site crawl
+  (`agency_documents`, weekly) + contracts won (DECP, by `agency_siren`). Haiku triage of every open
+  procedure (`agency_fit`, cached per version), then one call a day picks 3 (`daily_picks`).
+  References are cited by code (P12, M3) and resolved in code: unknown codes are dropped. Shares
+  the daily LLM budget. `veille agency-refresh`, `veille picks [--force]`.
+- `api/user_routes.py` (`/api/admin/users`, admins): invitation by e-mail with a temporary password
+  (7 days). Until `must_change_password` is cleared, only `/me` and `/me/password` are open.
+- Saved searches without keyword, CPV or buyer are not qualified nor put in the digest.
 - `web/`: product name **Tracking Market**; identity taken from agence-indivisible.fr (Montserrat +
   Instrument Serif italic, night blue/indigo/orchid, capsules). Fonts are self-hosted (CSP). Saved
   searches are keyword-first, CPV is an advanced option, and need a topic (`hasTopic`).
 - `digest/`: Jinja2 (autoescape) HTML + text, hourly scheduler, per-user days/hour.
   `veille digest --user EMAIL --preview FILE` renders without sending.
-- Worker chain: connector -> dedup -> awards -> matching -> qualify (+ sirene); digest hourly.
+- Worker chain: connector -> dedup -> awards -> matching -> qualify -> picks (+ sirene); digest hourly.
 - Decisions 2026-11-30: supplies with secondary services are out of scope; relaunches are
   linked procedures (`procedure_relations`), earlier one gets status `relaunched`.
 

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useNavigate, useParams } from "react-router-dom";
 import { useMe } from "../App";
-import { api, FeedItem, hasTopic, SavedSearch } from "../api";
+import { api, FeaturedItem, FeedItem, hasTopic, SavedSearch } from "../api";
 import Icon from "../components/Icon";
 import ProcedureMeta from "../components/ProcedureMeta";
+import Score from "../components/Score";
 import StatusSelect from "../components/StatusSelect";
-import { scoreClass } from "../format";
 import { Skeleton } from "./Explore";
 
 type Sort = "score" | "deadline" | "published" | "amount";
@@ -76,6 +76,7 @@ export default function SearchesPage() {
 function Feed({ search }: { search: SavedSearch }) {
   const { me } = useMe();
   const navigate = useNavigate();
+  const [featured, setFeatured] = useState<FeaturedItem | null>(null);
   const [items, setItems] = useState<FeedItem[] | null>(null);
   const [total, setTotal] = useState(0);
   const [shown, setShown] = useState(PAGE);
@@ -104,6 +105,13 @@ function Feed({ search }: { search: SavedSearch }) {
     return () => { stale = true; };
   }, [search.id, sort, unreadOnly, minScore]);
   useEffect(load, [load]);
+  useEffect(() => {
+    if (!hasTopic(search)) return;
+    let stale = false;
+    // An extra: the list stays usable without it.
+    api<{ item: FeaturedItem | null }>(`/api/searches/${search.id}/featured`).then((r) => !stale && setFeatured(r.item)).catch(() => {});
+    return () => { stale = true; };
+  }, [search]);
 
   const patch = (id: number, change: Partial<FeedItem>) =>
     setItems((cur) => cur?.map((i) => (i.id === id ? { ...i, ...change } : i)) ?? cur);
@@ -131,7 +139,10 @@ function Feed({ search }: { search: SavedSearch }) {
     navigate(`/procedures/${item.id}`);
   }, [navigate, setRead]);
 
-  const visible = useMemo(() => items?.slice(0, shown) ?? [], [items, shown]);
+  // "À la une" sits above the list, not twice in it; a filtered list is shown as asked.
+  const top = unreadOnly || minScore ? null : featured;
+  const listed = useMemo(() => items?.filter((i) => i.id !== top?.id) ?? [], [items, top]);
+  const visible = useMemo(() => listed.slice(0, shown), [listed, shown]);
 
   // Keyboard shortcuts (spec §7): j/k, Enter/o, r, f, +/-, ?.
   useEffect(() => {
@@ -199,9 +210,9 @@ function Feed({ search }: { search: SavedSearch }) {
         <label className="switch"><input type="checkbox" checked={unreadOnly} onChange={(e) => setUnreadOnly(e.target.checked)} /><span>Non lus</span></label>
         <select aria-label="Score minimum" value={minScore} onChange={(e) => setMinScore(e.target.value)}>
           <option value="">Tous les scores</option>
-          <option value="40">Score 40 et plus</option>
-          <option value="60">Score 60 et plus</option>
-          <option value="80">Score 80 et plus</option>
+          <option value="40">40 % et plus</option>
+          <option value="60">60 % et plus</option>
+          <option value="80">80 % et plus</option>
         </select>
         <select aria-label="Trier par" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           <option value="score">Meilleur score</option>
@@ -213,7 +224,19 @@ function Feed({ search }: { search: SavedSearch }) {
       </div>
 
       {error && <div className="error" role="alert">{error}</div>}
-      {items === null ? (!error && <Skeleton />) : items.length === 0 ? (
+      {top && items && (
+        <article className="featured">
+          <Score value={top.score} large />
+          <div className="featured-main">
+            <div className="kicker"><Icon name="trophy" size={16} />À la une · le marché qui correspond le mieux à l'agence</div>
+            <h3><Link to={`/procedures/${top.id}`} onClick={() => void setRead(top, true)}>{top.title ?? "Sans titre"}</Link></h3>
+            <div className="featured-buyer">{top.buyer ?? "Acheteur non précisé"}</div>
+            {(top.fit_reason || top.why) && <p>{top.fit_reason ?? top.why}</p>}
+            <ProcedureMeta item={top} />
+          </div>
+        </article>
+      )}
+      {items === null ? (!error && <Skeleton />) : items.length === 0 && !top ? (
         <div className="empty"><h2>Rien pour l'instant</h2><p>Aucun marché ne correspond à ces critères.</p></div>
       ) : (
         <div className="cards" ref={listRef}>
@@ -221,9 +244,7 @@ function Feed({ search }: { search: SavedSearch }) {
             const flags = [...item.red_flags, ...(item.prefilter.zone_unknown ? ["zone non précisée"] : [])];
             return (
               <article key={item.id} className={`card-row ${item.unread ? "unread" : ""} ${idx === selected ? "selected" : ""}`}>
-                <span className={scoreClass(item.score)} title={item.score === null ? "Pas encore noté par l'IA" : `Score IA : ${item.score} sur 100`}>
-                  {item.score ?? "–"}
-                </span>
+                <Score value={item.score} />
                 <div className="card-main">
                   <div className="buyer">{item.unread && <span className="dot" title="Non lu" />}{item.buyer ?? "Acheteur non précisé"}</div>
                   <h3><Link to={`/procedures/${item.id}`} onClick={() => item.unread && void setRead(item, true)}>{item.title ?? "Sans titre"}</Link></h3>
@@ -247,10 +268,10 @@ function Feed({ search }: { search: SavedSearch }) {
           })}
         </div>
       )}
-      {items && shown < items.length && (
+      {items && shown < listed.length && (
         <div className="more"><button onClick={() => setShown((n) => n + PAGE)}>Afficher plus de marchés</button></div>
       )}
-      {items && shown >= items.length && items.length < total && (
+      {items && shown >= listed.length && items.length < total && (
         <p className="tip">Les {items.length} premiers marchés sont affichés. Ajoutez des critères pour affiner.</p>
       )}
       {help && <ShortcutsHelp onClose={() => setHelp(false)} />}
