@@ -16,9 +16,7 @@ _WS_RE = re.compile(r"[ \t\r\f\v ]+")
 _NL_RE = re.compile(r"\n\s*\n+")
 # C1 characters U+0080-U+009F are Windows-1252 text decoded as Latin-1 at the source (BOAMP
 # titles show U+009C where "œ" was meant): map them back to cp1252 ("œ", "’", "–", "€"...).
-_C1_FIX = {
-    cp: (bytes([cp]).decode("cp1252", errors="ignore") or None) for cp in range(0x80, 0xA0)
-}
+_C1_FIX = {cp: (bytes([cp]).decode("cp1252", errors="ignore") or None) for cp in range(0x80, 0xA0)}
 # Remaining control characters, except tab and newline.
 _CONTROL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 

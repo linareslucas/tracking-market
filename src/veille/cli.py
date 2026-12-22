@@ -203,9 +203,19 @@ def _read_password(generate: bool) -> tuple[str, bool]:
     if generate:
         return secrets.token_urlsafe(15), True
     password = typer.prompt(
-        "Mot de passe (12 caractères min.)", hide_input=True, confirmation_prompt=True
+        "Mot de passe (12 caractères min.)",
+        hide_input=True,
+        confirmation_prompt="Répétez le mot de passe",
     )
     return password, False
+
+
+def _find_user(s, email: str):  # noqa: ANN001, ANN202
+    from sqlalchemy import func, select
+
+    from veille.models import User
+
+    return s.scalar(select(User).where(func.lower(User.email) == email.strip().lower()))
 
 
 @users_app.command("add")
@@ -221,6 +231,11 @@ def users_add(
     from veille.auth import hash_password
     from veille.models import User
 
+    with Session(get_engine()) as s:
+        if _find_user(s, email) is not None:
+            raise typer.BadParameter(
+                f"le compte {email} existe déjà : utilisez « veille users passwd {email} »"
+            )
     password, generated = _read_password(generate_password)
     with Session(get_engine()) as s:
         s.add(
@@ -238,17 +253,18 @@ def users_add(
 @users_app.command("passwd")
 def users_passwd(email: str, generate_password: bool = False) -> None:
     """Change a password and log the user out everywhere."""
-    from sqlalchemy import func, select
     from sqlalchemy.orm import Session
 
     from veille.auth import hash_password, revoke_all_sessions
-    from veille.models import User
 
+    with Session(get_engine()) as s:
+        if _find_user(s, email) is None:
+            raise typer.BadParameter(
+                f"compte inconnu {email} : créez-le avec « veille users add {email} --name ... »"
+            )
     password, generated = _read_password(generate_password)
     with Session(get_engine()) as s:
-        user = s.scalar(select(User).where(func.lower(User.email) == email.lower()))
-        if user is None:
-            raise typer.BadParameter(f"unknown user {email}")
+        user = _find_user(s, email)
         user.password_hash = hash_password(password)
         revoke_all_sessions(s, user.id)
         s.commit()

@@ -726,6 +726,6 @@ def close_expired(engine: Engine) -> int:
             text(
                 "UPDATE procedures SET status = 'closed', updated_at = now() "
                 "WHERE status IN ('open', 'planned') AND deadline_at < now() "
-            "AND merged_into_id IS NULL"
+                "AND merged_into_id IS NULL"
             )
         ).rowcount
