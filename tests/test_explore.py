@@ -69,6 +69,7 @@ def test_search_by_buyer_exclusion_and_region(logged_in, db):
     assert titles(logged_in, q="création -campagnes") == ["Accompagnement stratégique"]
     assert titles(logged_in, q="création", region="53") == ["Création graphique et campagnes"]
     assert titles(logged_in, q="100%_") == []
+    assert titles(logged_in, q="ennes") == []  # words are matched from their start
 
 
 def test_pagination_and_sorts(logged_in, db):

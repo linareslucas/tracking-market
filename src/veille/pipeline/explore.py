@@ -61,11 +61,6 @@ def parse_query(q: str) -> ParsedQuery:
     return out
 
 
-def _like(term: str) -> str:
-    escaped = term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
-
-
 def explore(
     session: Session,
     q: str,
@@ -92,14 +87,14 @@ def explore(
 
     def hit(i: int, term: str) -> str:
         params[f"q{i}"] = keyword_tsquery(term)
-        params[f"b{i}"] = _like(term)
         # IN (uncorrelated) lets PostgreSQL hash the ids once, even combined with OR.
         return (
             "(p.id IN (SELECT l.procedure_id FROM notices n JOIN notice_procedure_links l "
             "ON l.notice_id = n.id AND l.reverted_at IS NULL "
             f"WHERE n.keyword_tsv @@ to_tsquery('simple', :q{i})) "
-            "OR immutable_unaccent(lower(coalesce(p.buyer_name, ''))) "
-            f"LIKE immutable_unaccent(lower(:b{i})))"
+            # Same word rule for the buyer: "ux" must not match "Bordeaux".
+            "OR to_tsvector('simple', immutable_unaccent(lower(coalesce(p.buyer_name, '')))) "
+            f"@@ to_tsquery('simple', :q{i}))"
         )
 
     terms = [(i, t) for i, t in enumerate(parsed.include + parsed.exclude)]

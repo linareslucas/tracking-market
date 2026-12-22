@@ -7,7 +7,7 @@ import ProcedureMeta from "../components/ProcedureMeta";
 import Shapes from "../components/Shapes";
 import { fmtDate, PROCEDURE_STATUS_LABEL, TEAM_STATUS_LABEL } from "../format";
 
-const EXAMPLES = ["design de service", "identité visuelle", "expérience utilisateur", "concertation citoyenne"];
+const EXAMPLES = ["design", "concertation", "site internet", "stratégie de communication"];
 const PAGE = 20;
 
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
